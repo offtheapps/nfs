@@ -27,7 +27,7 @@
   p { margin: 0 0 12px; }
   label { display: block; font-weight: 600; margin: 14px 0 6px; }
   .hint { font-weight: 400; color: var(--muted); font-size: 14px; }
-  input[type=text], input[type=tel], input[type=search] {
+  input[type=text], input[type=tel], input[type=search], select {
     width: 100%; font: inherit; padding: 14px; border: 2px solid var(--navy); border-radius: 12px; background: #fff; color: var(--navy);
   }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -188,6 +188,41 @@
   // ---------- join ----------
   var joinState = { gender: null, heard: null, blob: null, share: null };
 
+  var HAWAIIAN = [
+    ["Aloha", "love, hello"], ["Hoku", "star"], ["Honu", "sea turtle"], ["Kahuna", "big boss"],
+    ["Kai", "sea"], ["Lani", "sky"], ["Mahalo", "thank you"], ["Mahina", "moon"],
+    ["Makana", "gift"], ["Nalu", "wave"], ["Ohana", "family"], ["Pua", "flower"]
+  ];
+  function nickOptions() {
+    return '<option value="">No last name</option>' + HAWAIIAN.map(function (h) {
+      return '<option value="' + h[0] + '">' + h[0] + ' (' + h[1] + ')</option>';
+    }).join("");
+  }
+  var takenTimer = null, takenFor = "", takenList = [];
+  function refreshTaken() {
+    var first = (document.getElementById("fn") || {}).value || "";
+    first = first.trim();
+    if (!first) { applyTaken(first, []); return; }
+    rpc("nfs_taken_lastnames", { p_event: C.EVENT_ID, p_first: first }).then(function (rows) {
+      applyTaken(first, rows.map(function (r) { return (r.last_name || "").toLowerCase(); }));
+    }).catch(function () { applyTaken(first, []); });  // if the check isn't set up, just skip it
+  }
+  function applyTaken(first, list) {
+    takenFor = first.toLowerCase(); takenList = list;
+    var sel = document.getElementById("nick"), hint = document.getElementById("nickHint");
+    if (!sel) return;
+    Array.prototype.forEach.call(sel.options, function (o) {
+      if (!o.value) return;
+      var taken = list.indexOf(o.value.toLowerCase()) !== -1;
+      o.disabled = taken;
+      o.textContent = o.value + " (" + HAWAIIAN.filter(function (h) { return h[0] === o.value; })[0][1] + ")" + (taken ? " · taken" : "");
+      if (taken && sel.value === o.value) sel.value = "";
+    });
+    var sameFirst = list.length > 0;
+    hint.innerHTML = sameFirst
+      ? "There's already a " + esc(first) + " here, so pick a last name to stand out. Taken ones are greyed out."
+      : "Pick one for tonight. It goes on your name tag and helps people tell two " + (first ? esc(first) + "s" : "Sarahs") + " apart.";
+  }
   function renderJoin() {
     joinState = { gender: null, heard: null, blob: null, share: null };
     app.innerHTML =
@@ -195,7 +230,10 @@
         '<h2>Aloha! 🌺</h2>' +
         '<p>Join the game in under a minute. You\'ll get your code for your name tag and postcard.</p>' +
         '<label for="fn">First name</label>' +
-        '<input type="text" id="fn" autocomplete="given-name" maxlength="40" required>' +
+        '<input type="text" id="fn" autocomplete="given-name" maxlength="20" required>' +
+        '<label for="nick">Your Hawaiian last name 🌺 <span class="hint">optional</span></label>' +
+        '<select id="nick">' + nickOptions() + '</select>' +
+        '<p class="hint" id="nickHint" style="margin:6px 0 0">Pick one for tonight. It goes on your name tag and helps people tell two Sarahs apart.</p>' +
         '<label id="gLabel">I am a…</label>' +
         '<div class="chips" role="group" aria-labelledby="gLabel">' +
           '<button type="button" class="chip" data-g="woman" aria-pressed="false">Woman</button>' +
@@ -249,6 +287,10 @@
       if (s) { joinState.share = s.getAttribute("data-s"); pressOne(form, "[data-s]", s); }
     });
     document.getElementById("backForm").addEventListener("submit", submitBack);
+    document.getElementById("fn").addEventListener("input", function () {
+      clearTimeout(takenTimer); takenTimer = setTimeout(refreshTaken, 400);
+    });
+    document.getElementById("nick").addEventListener("focus", refreshTaken);
     document.getElementById("photo").addEventListener("change", function (e) {
       var f = e.target.files && e.target.files[0];
       if (!f) return;
@@ -294,6 +336,10 @@
     e.preventDefault();
     var name = document.getElementById("fn").value.trim();
     if (!name) return showJoinError("Please add your first name.");
+    var nick = document.getElementById("nick").value;
+    if (nick && takenFor === name.toLowerCase() && takenList.indexOf(nick.toLowerCase()) !== -1)
+      return showJoinError("There's already a " + name + " " + nick + " here. Please pick another last name.");
+    if (nick) name = name + " " + nick;
     if (!joinState.gender) return showJoinError("Please pick Woman, Man or Non-binary.");
     if (!joinState.blob) return showJoinError("Please take a selfie so your writer can find you.");
     var igVal = document.getElementById("ig").value.trim().replace(/^@+$/, "");
@@ -336,8 +382,9 @@
       '<div class="card center">' +
         '<p class="eyebrow">HI ' + esc(me.first_name.toUpperCase()) + '! YOUR CODE</p>' +
         '<div class="code">' + esc(me.code) + '</div>' +
-        '<p>Write <b>' + esc(me.code) + '</b> on your name tag and in the corner of your postcard.</p>' +
-        '<p>Put your first name on the back of the postcard, under the sticker.</p>' +
+        '<p>Show this screen at check-in and we\'ll write <b>' + esc(me.code) + '</b> on your name tag.</p>' +
+        '<p>Later, write <b>' + esc(me.code) + '</b> in the corner of your postcard.</p>' +
+        '<p>Put your first name on the back of the postcard, under the round black sticker.</p>' +
       '</div>' +
       igButton("Follow @" + C.INSTAGRAM_HANDLE) +
       '<a class="small-link" href="' + esc(C.MERCH_URL) + '" target="_blank" rel="noopener">Shop Off the Apps merch</a>' +
@@ -365,7 +412,7 @@
       if (code === me.code) { out.innerHTML = '<div class="error" role="alert">That\'s your own code! Check the corner of the card you received.</div>'; return; }
       out.innerHTML = '<p class="empty">Looking…</p>';
       rpc("nfs_lookup", { p_event: C.EVENT_ID, p_code: code }).then(function (rows) {
-        if (!rows.length) { out.innerHTML = '<div class="error" role="alert">No one has code ' + esc(code) + '. Double-check the number, or peel the sticker on the back for their name.</div>'; return; }
+        if (!rows.length) { out.innerHTML = '<div class="error" role="alert">No one has code ' + esc(code) + '. Double-check the number, or peel the round black sticker on the back for their name.</div>'; return; }
         var w = rows[0];
         out.innerHTML =
           '<div class="card found">' +
