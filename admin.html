@@ -134,7 +134,7 @@
     var list = rows.filter(function (r) { return !q || r.first_name.toLowerCase().indexOf(q) !== -1 || r.code.indexOf(q) !== -1; });
     document.getElementById("list").innerHTML = list.length ? list.map(function (r) {
       return '<div class="guest">' +
-        '<img src="' + esc(r.photo_url || "") + '" alt="">' +
+        (r.photo_url && String(r.photo_url).indexOf("look:") !== 0 ? '<img src="' + esc(r.photo_url) + '" alt="">' : '<div style="width:52px;height:52px;border-radius:50%;background:#1F6F6C;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none">' + esc((r.first_name || "?").charAt(0).toUpperCase()) + '</div>') +
         '<div class="info">' +
           '<div class="name">' + esc(r.first_name) + ' <span class="code">' + esc(r.code) + '</span></div>' +
           '<div class="meta">' + esc(r.gender) + ' · ' + esc(r.heard_from || "—") + ' · picks ' + r.picks_made + ' · matches ' + r.matches +
