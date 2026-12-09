@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Notes from Strangers</title>
+<meta name="theme-color" content="#F6E7C8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;600;700&family=Oswald:wght@600&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<style>
+  :root {
+    --sand: #F6E7C8; --cream: #FFFBF2; --navy: #1E3A4C; --coral: #B4472F;
+    --teal: #1F6F6C; --line: #D9C9A6; --muted: #5B6B75;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--sand); color: var(--navy); font-family: Inter, system-ui, sans-serif; font-size: 17px; line-height: 1.45; }
+  body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  header { padding: 18px 20px 6px; text-align: center; }
+  header .brand { font-family: Oswald, sans-serif; letter-spacing: 2px; color: var(--coral); font-size: 14px; margin: 0; }
+  header h1 { font-family: 'DM Serif Display', serif; font-weight: 400; font-size: 30px; margin: 2px 0 0; }
+  main { max-width: 520px; margin: 0 auto; padding: 12px 16px 24px; }
+  .card { background: var(--cream); border: 2px solid var(--navy); border-radius: 18px; padding: 20px; margin-bottom: 16px; }
+  .center { text-align: center; }
+  h2 { font-family: 'DM Serif Display', serif; font-weight: 400; font-size: 26px; margin: 0 0 8px; }
+  p { margin: 0 0 12px; }
+  label { display: block; font-weight: 600; margin: 14px 0 6px; }
+  .hint { font-weight: 400; color: var(--muted); font-size: 14px; }
+  input[type=text], input[type=tel], input[type=search] {
+    width: 100%; font: inherit; padding: 14px; border: 2px solid var(--navy); border-radius: 12px; background: #fff; color: var(--navy);
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { font: inherit; font-size: 15px; padding: 10px 14px; border-radius: 999px; border: 2px solid var(--navy); background: #fff; color: var(--navy); cursor: pointer; min-height: 44px; }
+  .chip[aria-pressed=true] { background: var(--navy); color: var(--cream); }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 54px; font: inherit; font-weight: 700; font-size: 18px; border-radius: 14px; border: 2px solid var(--navy); background: var(--navy); color: var(--cream); cursor: pointer; text-decoration: none; padding: 12px 16px; margin-top: 16px; }
+  .btn.secondary { background: #fff; color: var(--navy); }
+  .btn[disabled] { opacity: .6; cursor: wait; }
+  .btn img { width: 24px; height: 24px; }
+  .photo-pick { display: flex; align-items: center; gap: 14px; }
+  .photo-pick .preview { width: 84px; height: 84px; border-radius: 50%; border: 2px dashed var(--navy); background: #fff center/cover no-repeat; flex: none; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--muted); text-align: center; }
+  .photo-pick label.btn { margin: 0; width: auto; flex: 1; font-size: 16px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; margin-top: 16px; }
+  .check input { width: 22px; height: 22px; margin-top: 2px; flex: none; }
+  .code { font-family: Oswald, sans-serif; font-size: 96px; line-height: 1; letter-spacing: 8px; color: var(--teal); margin: 6px 0 12px; }
+  .eyebrow { font-family: Oswald, sans-serif; letter-spacing: 2px; color: var(--coral); font-size: 14px; margin: 0; }
+  .note { font-size: 14px; color: var(--muted); text-align: center; margin-top: 16px; }
+  .small-link { display: block; text-align: center; margin-top: 14px; color: var(--navy); font-weight: 600; }
+  .error { background: #FDE8E4; border: 2px solid var(--coral); color: #7A2A1A; border-radius: 12px; padding: 12px; margin-top: 12px; }
+  .person { display: flex; gap: 12px; align-items: center; background: var(--cream); border: 2px solid var(--navy); border-radius: 16px; padding: 12px; margin-bottom: 12px; }
+  .avatar { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: var(--line); flex: none; }
+  .person .info { flex: 1; min-width: 0; }
+  .person .name { font-weight: 700; font-size: 19px; }
+  .person .meta { color: var(--muted); font-size: 14px; }
+  .picks { display: flex; gap: 8px; margin-top: 8px; }
+  .pick { flex: 1; min-height: 48px; font: inherit; font-weight: 700; font-size: 17px; border-radius: 12px; border: 2px solid var(--navy); background: #fff; color: var(--navy); cursor: pointer; }
+  .pick.friend[aria-pressed=true] { background: var(--teal); border-color: var(--teal); color: #fff; }
+  .pick.date[aria-pressed=true] { background: var(--coral); border-color: var(--coral); color: #fff; }
+  .howto { background: var(--navy); color: var(--cream); border-radius: 14px; padding: 14px 16px; margin-bottom: 16px; font-size: 16px; }
+  .howto b { color: #F4B77C; }
+  .badge { display: inline-block; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; color: #fff; }
+  .badge.date { background: var(--coral); }
+  .badge.friend { background: var(--teal); }
+  .contact a { color: var(--navy); font-weight: 600; margin-right: 14px; }
+  .found { text-align: center; }
+  .found img { width: 160px; height: 160px; border-radius: 50%; object-fit: cover; border: 3px solid var(--navy); }
+  .found .name { font-family: 'DM Serif Display', serif; font-size: 36px; margin: 8px 0 4px; }
+  input.code-input { font-family: Oswald, sans-serif; font-size: 44px; text-align: center; letter-spacing: 10px; }
+  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: var(--navy); padding-bottom: env(safe-area-inset-bottom); z-index: 10; }
+  nav.tabs button { flex: 1; min-height: 64px; background: none; border: 0; color: #C9D3D9; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+  nav.tabs button[aria-current=page] { color: #fff; box-shadow: inset 0 4px 0 #F4B77C; }
+  nav.tabs svg { width: 24px; height: 24px; }
+  .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--navy); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 15px; z-index: 20; max-width: 90vw; }
+  .empty { text-align: center; color: var(--muted); padding: 24px 8px; }
+</style>
+</head>
+<body>
+<header>
+  <p class="brand">OFF THE APPS × MILLIE'S</p>
+  <h1>Notes from Strangers</h1>
+</header>
+<main id="app"><p class="empty">Loading…</p></main>
+<nav class="tabs" id="tabs" hidden>
+  <button data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h4M7 14h7"/></svg>My code</button>
+  <button data-tab="find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Find writer</button>
+  <button data-tab="meet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 20c0-2.5 1-4 3-4.5"/></svg>Friend / Date</button>
+  <button data-tab="matches"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Matches</button>
+</nav>
+
+<script>
+(function () {
+  "use strict";
+  var C = window.NFS_CONFIG;
+  var sb = supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+  var LS_KEY = "nfs_session_" + C.EVENT_ID;
+  var app = document.getElementById("app");
+  var tabs = document.getElementById("tabs");
+  var session = null;   // { id, secret }
+  var me = null;        // { id, code, first_name, gender, photo_url }
+  var current = null;
+  var timer = null;
+  var people = [];
+  var IG_URL = "https://instagram.com/" + C.INSTAGRAM_HANDLE;
+
+  // ---------- helpers ----------
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function loadSession() { try { return JSON.parse(localStorage.getItem(LS_KEY)); } catch (e) { return null; } }
+  function saveSession(s) { try { localStorage.setItem(LS_KEY, JSON.stringify(s)); } catch (e) {} }
+  function clearSession() { try { localStorage.removeItem(LS_KEY); } catch (e) {} }
+  function rpc(name, args) {
+    return sb.rpc(name, args).then(function (r) { if (r.error) throw r.error; return r.data || []; });
+  }
+  function uuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) {
+      var r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16);
+    });
+  }
+  function toast(msg) {
+    var t = document.createElement("div");
+    t.className = "toast"; t.setAttribute("role", "status"); t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(function () { t.remove(); }, 2600);
+  }
+  function friendly(err) {
+    var m = (err && err.message) || "";
+    if (/fetch|network|Failed/i.test(m)) return "No connection. Check your signal and try again.";
+    return m || "Something went wrong. Please try again.";
+  }
+  function igHref(handle) {
+    var h = String(handle || "").trim().replace(/^@/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/\/.*$/, "");
+    return h ? "https://instagram.com/" + encodeURIComponent(h) : null;
+  }
+  function igButton(label) {
+    return '<a class="btn secondary" href="' + IG_URL + '" target="_blank" rel="noopener">' +
+      '<img src="instagram-glyph.png" alt="" onerror="this.remove()">' + esc(label) + '</a>';
+  }
+  var RESUME_NOTE = '<p class="note">Closed the app? Just reopen the link and you\'ll pick up where you left off. ' +
+    'On a different phone? Open the link and use <b>Already joined?</b> with your phone number.</p>';
+
+  function compressImage(file, max, quality) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      var url = URL.createObjectURL(file);
+      img.onload = function () {
+        var s = Math.min(1, max / Math.max(img.width, img.height));
+        var c = document.createElement("canvas");
+        c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob(function (b) { b ? resolve(b) : reject(new Error("Could not read that photo. Try taking a new one.")); }, "image/jpeg", quality);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("Could not read that photo. Try taking a new one.")); };
+      img.src = url;
+    });
+  }
+
+  // ---------- navigation ----------
+  function show(view) {
+    current = view;
+    if (timer) { clearInterval(timer); timer = null; }
+    tabs.hidden = !me;
+    Array.prototype.forEach.call(tabs.querySelectorAll("button"), function (b) {
+      if (b.getAttribute("data-tab") === view) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    });
+    window.scrollTo(0, 0);
+    ({ join: renderJoin, home: renderHome, find: renderFind, meet: renderMeet, matches: renderMatches })[view]();
+  }
+  tabs.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-tab]");
+    if (b && me) show(b.getAttribute("data-tab"));
+  });
+  function autoRefresh(fn) {
+    var secs = Math.max(5, C.REFRESH_SECONDS || 15);
+    timer = setInterval(function () { if (!document.hidden) fn(); }, secs * 1000);
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && me && (current === "meet" || current === "matches")) {
+      current === "meet" ? loadPeople() : loadMatches();
+    }
+  });
+
+  // ---------- join ----------
+  var joinState = { gender: null, heard: null, blob: null, share: null };
+
+  function renderJoin() {
+    joinState = { gender: null, heard: null, blob: null, share: null };
+    app.innerHTML =
+      '<form class="card" id="joinForm" novalidate>' +
+        '<h2>Aloha! 🌺</h2>' +
+        '<p>Join the game in under a minute. You\'ll get your code for your name tag and postcard.</p>' +
+        '<label for="fn">First name</label>' +
+        '<input type="text" id="fn" autocomplete="given-name" maxlength="40" required>' +
+        '<label id="gLabel">I am a…</label>' +
+        '<div class="chips" role="group" aria-labelledby="gLabel">' +
+          '<button type="button" class="chip" data-g="woman" aria-pressed="false">Woman</button>' +
+          '<button type="button" class="chip" data-g="man" aria-pressed="false">Man</button>' +
+          '<button type="button" class="chip" data-g="nonbinary" aria-pressed="false">Non-binary</button>' +
+        '</div>' +
+        '<label>Selfie <span class="hint">so your writer can spot you</span></label>' +
+        '<div class="photo-pick">' +
+          '<div class="preview" id="preview" aria-hidden="true">No photo yet</div>' +
+          '<label class="btn secondary" for="photo">Take a selfie</label>' +
+          '<input class="sr" type="file" id="photo" accept="image/*" capture="user">' +
+        '</div>' +
+        '<label for="ph">Phone number <span class="hint">used to get you back in if you switch phones</span></label>' +
+        '<input type="tel" id="ph" autocomplete="tel" maxlength="30" required>' +
+        '<label for="ig">Instagram <span class="hint">optional</span></label>' +
+        '<input type="text" id="ig" placeholder="@yourhandle" autocapitalize="off" autocorrect="off" maxlength="60">' +
+        '<label id="sLabel">What should your matches see?</label>' +
+        '<div class="chips" role="group" aria-labelledby="sLabel">' +
+          '<button type="button" class="chip" data-s="instagram" aria-pressed="false">Instagram</button>' +
+          '<button type="button" class="chip" data-s="phone" aria-pressed="false">Phone number</button>' +
+          '<button type="button" class="chip" data-s="both" aria-pressed="false">Both</button>' +
+        '</div>' +
+        '<p class="hint" style="margin:6px 0 0">Only people you match with see this. Nobody else does.</p>' +
+        '<label id="hLabel">How did you hear about tonight?</label>' +
+        '<div class="chips" role="group" aria-labelledby="hLabel">' +
+          ["Instagram", "Millie's", "A friend", "Astoria Live", "Eventbrite", "Other"].map(function (h) {
+            return '<button type="button" class="chip" data-h="' + esc(h) + '" aria-pressed="false">' + esc(h) + '</button>';
+          }).join("") +
+        '</div>' +
+        '<label class="check"><input type="checkbox" id="follow"> Off the Apps can follow me on Instagram and tag me in event photos.</label>' +
+        '<p class="hint" style="margin-top:16px">📸 Photos and video will be taken tonight and may be used in Off the Apps and Millie\'s marketing. ' +
+          'By joining, you agree. Prefer not to be in photos? Grab a second name tag at check-in and wear it, so our photographer knows to skip you. Your selfie here is only used inside this game. ' +
+          'See our <a href="terms.html" target="_blank" rel="noopener">Terms &amp; Privacy</a>.</p>' +
+        '<div id="joinErr"></div>' +
+        '<button type="submit" class="btn" id="joinBtn">Agree &amp; get my code</button>' +
+      '</form>' +
+      '<form class="card" id="backForm" novalidate>' +
+        '<h2>Already joined?</h2>' +
+        '<p>Get back in with the phone number you signed up with.</p>' +
+        '<label for="bph">Phone number</label>' +
+        '<input type="tel" id="bph" autocomplete="tel" maxlength="30">' +
+        '<div id="backErr"></div>' +
+        '<button type="submit" class="btn secondary" id="backBtn">Get back in</button>' +
+      '</form>';
+
+    var form = document.getElementById("joinForm");
+    form.addEventListener("click", function (e) {
+      var g = e.target.closest("[data-g]"), h = e.target.closest("[data-h]"), s = e.target.closest("[data-s]");
+      if (g) { joinState.gender = g.getAttribute("data-g"); pressOne(form, "[data-g]", g); }
+      if (h) { joinState.heard = h.getAttribute("data-h"); pressOne(form, "[data-h]", h); }
+      if (s) { joinState.share = s.getAttribute("data-s"); pressOne(form, "[data-s]", s); }
+    });
+    document.getElementById("backForm").addEventListener("submit", submitBack);
+    document.getElementById("photo").addEventListener("change", function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (!f) return;
+      var prev = document.getElementById("preview");
+      prev.textContent = "…";
+      compressImage(f, 640, 0.8).then(function (blob) {
+        joinState.blob = blob;
+        prev.textContent = "";
+        prev.style.backgroundImage = "url(" + URL.createObjectURL(blob) + ")";
+      }).catch(function (err) { prev.textContent = "Try again"; showJoinError(err.message); });
+    });
+    form.addEventListener("submit", submitJoin);
+  }
+  function pressOne(root, sel, el) {
+    Array.prototype.forEach.call(root.querySelectorAll(sel), function (b) { b.setAttribute("aria-pressed", b === el ? "true" : "false"); });
+  }
+  function submitBack(e) {
+    e.preventDefault();
+    var phone = document.getElementById("bph").value;
+    var err = document.getElementById("backErr");
+    function say(m) { err.innerHTML = m ? '<div class="error" role="alert">' + esc(m) + '</div>' : ""; }
+    if (phone.replace(/\D/g, "").length < 7) return say("Please type the phone number you signed up with.");
+    say("");
+    var btn = document.getElementById("backBtn");
+    btn.disabled = true; btn.textContent = "Checking…";
+    rpc("nfs_resume", { p_event: C.EVENT_ID, p_phone: phone }).then(function (rows) {
+      btn.disabled = false; btn.textContent = "Get back in";
+      var r = rows[0];
+      if (!r || r.status === "none") return say("We couldn't find that number. Check it, or ask " + C.HOST_NAME + " to get you back in.");
+      if (r.status === "multiple") return say("More than one person signed up with that number. Please ask " + C.HOST_NAME + " to get you back in.");
+      session = { id: r.id, secret: r.secret };
+      saveSession(session);
+      return rpc("nfs_me", { p_id: r.id, p_secret: r.secret }).then(function (me2) {
+        me = me2[0]; show("home"); toast("Welcome back, " + me.first_name + "!");
+      });
+    }).catch(function (e2) { btn.disabled = false; btn.textContent = "Get back in"; say(friendly(e2)); });
+  }
+  function showJoinError(msg) {
+    document.getElementById("joinErr").innerHTML = msg ? '<div class="error" role="alert">' + esc(msg) + '</div>' : "";
+  }
+
+  function submitJoin(e) {
+    e.preventDefault();
+    var name = document.getElementById("fn").value.trim();
+    if (!name) return showJoinError("Please add your first name.");
+    if (!joinState.gender) return showJoinError("Please pick Woman, Man or Non-binary.");
+    if (!joinState.blob) return showJoinError("Please take a selfie so your writer can find you.");
+    var igVal = document.getElementById("ig").value.trim().replace(/^@+$/, "");
+    var phVal = document.getElementById("ph").value.replace(/\D/g, "");
+    if (!phVal) return showJoinError("Please add your phone number. It's how you get back in if you switch phones.");
+    if (phVal.length < 7) return showJoinError("That phone number looks too short. Please check it.");
+    if (!joinState.share) return showJoinError("Please choose what your matches should see: Instagram, Phone number or Both.");
+    if (joinState.share !== "phone" && !igVal) return showJoinError("Add your Instagram handle, or choose Phone number for what matches see.");
+    showJoinError("");
+    var btn = document.getElementById("joinBtn");
+    btn.disabled = true; btn.textContent = "Joining…";
+
+    var path = C.EVENT_ID + "/" + uuid() + ".jpg";
+    sb.storage.from("nfs-selfies").upload(path, joinState.blob, { contentType: "image/jpeg", upsert: false })
+      .then(function (r) {
+        if (r.error) throw r.error;
+        var url = sb.storage.from("nfs-selfies").getPublicUrl(path).data.publicUrl;
+        return rpc("nfs_join", {
+          p_event: C.EVENT_ID, p_first_name: name, p_gender: joinState.gender, p_photo_url: url,
+          p_instagram: document.getElementById("ig").value, p_phone: document.getElementById("ph").value,
+          p_heard_from: joinState.heard, p_follow_ok: document.getElementById("follow").checked,
+          p_share: joinState.share
+        }).then(function (rows) {
+          var row = rows[0];
+          session = { id: row.id, secret: row.secret };
+          saveSession(session);
+          me = { id: row.id, code: row.code, first_name: name, gender: joinState.gender, photo_url: url };
+          show("home");
+        });
+      })
+      .catch(function (err) {
+        btn.disabled = false; btn.textContent = "Agree & get my code";
+        showJoinError(friendly(err));
+      });
+  }
+
+  // ---------- home (my code) ----------
+  function renderHome() {
+    app.innerHTML =
+      '<div class="card center">' +
+        '<p class="eyebrow">HI ' + esc(me.first_name.toUpperCase()) + '! YOUR CODE</p>' +
+        '<div class="code">' + esc(me.code) + '</div>' +
+        '<p>Write <b>' + esc(me.code) + '</b> on your name tag and in the corner of your postcard.</p>' +
+        '<p>Put your first name on the back of the postcard, under the sticker.</p>' +
+      '</div>' +
+      igButton("Follow @" + C.INSTAGRAM_HANDLE) +
+      '<a class="small-link" href="' + esc(C.MERCH_URL) + '" target="_blank" rel="noopener">Shop Off the Apps merch</a>' +
+      RESUME_NOTE;
+  }
+
+  // ---------- find your writer ----------
+  function renderFind() {
+    app.innerHTML =
+      '<form class="card center" id="findForm" novalidate>' +
+        '<h2>Find your writer</h2>' +
+        '<p>Type the code from the corner of the postcard you received.</p>' +
+        '<label class="sr" for="codeIn">Code</label>' +
+        '<input type="text" id="codeIn" class="code-input" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off">' +
+        '<button class="btn" type="submit">Show me who wrote it</button>' +
+      '</form>' +
+      '<div id="found" aria-live="polite"></div>';
+    var input = document.getElementById("codeIn");
+    input.focus();
+    document.getElementById("findForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var code = input.value.replace(/\D/g, "");
+      var out = document.getElementById("found");
+      if (code.length !== 3) { out.innerHTML = '<div class="error" role="alert">Codes are 3 numbers, like 247.</div>'; return; }
+      if (code === me.code) { out.innerHTML = '<div class="error" role="alert">That\'s your own code! Check the corner of the card you received.</div>'; return; }
+      out.innerHTML = '<p class="empty">Looking…</p>';
+      rpc("nfs_lookup", { p_event: C.EVENT_ID, p_code: code }).then(function (rows) {
+        if (!rows.length) { out.innerHTML = '<div class="error" role="alert">No one has code ' + esc(code) + '. Double-check the number, or peel the sticker on the back for their name.</div>'; return; }
+        var w = rows[0];
+        out.innerHTML =
+          '<div class="card found">' +
+            (w.photo_url ? '<img src="' + esc(w.photo_url) + '" alt="Photo of ' + esc(w.first_name) + '">' : '') +
+            '<div class="name">' + esc(w.first_name) + '</div>' +
+            '<p>wrote your note. Go find them and say hi! 👋</p>' +
+          '</div>' +
+          igButton("Follow @" + C.INSTAGRAM_HANDLE);
+      }).catch(function (err) { out.innerHTML = '<div class="error" role="alert">' + esc(friendly(err)) + '</div>'; });
+    });
+  }
+
+  // ---------- friend / date ----------
+  var HOWTO = '<div class="howto">Tap <b>Friend</b> or <b>Date</b> next to anyone you\'d like to see again. ' +
+    'They\'ll only find out if they pick you too. Tap again to undo.</div>';
+
+  function renderMeet() {
+    app.innerHTML =
+      HOWTO +
+      '<label class="sr" for="search">Search by name or code</label>' +
+      '<input type="search" id="search" placeholder="Search name or code" style="margin-bottom:14px">' +
+      '<div id="people"><p class="empty">Loading…</p></div>' +
+      HOWTO +
+      '<p class="note">Friend matches mean at least one of you picked Friend. The list updates by itself as people arrive.</p>';
+    document.getElementById("search").addEventListener("input", drawPeople);
+    document.getElementById("people").addEventListener("click", onPick);
+    loadPeople();
+    autoRefresh(loadPeople);
+  }
+  function loadPeople() {
+    return rpc("nfs_people", { p_id: session.id, p_secret: session.secret }).then(function (rows) {
+      people = rows;
+      if (current === "meet") drawPeople();
+    }).catch(function (err) {
+      var el = document.getElementById("people");
+      if (el && !people.length) el.innerHTML = '<div class="error" role="alert">' + esc(friendly(err)) + '</div>';
+    });
+  }
+  function sortPeople(list) {
+    var first = me.gender === "man" ? "woman" : me.gender === "woman" ? "man" : null;
+    return list.slice().sort(function (a, b) {
+      if (first) {
+        var fa = a.gender === first ? 0 : 1, fb = b.gender === first ? 0 : 1;
+        if (fa !== fb) return fa - fb;
+      }
+      return a.first_name.localeCompare(b.first_name);
+    });
+  }
+  function drawPeople() {
+    var el = document.getElementById("people");
+    if (!el) return;
+    var q = (document.getElementById("search").value || "").trim().toLowerCase();
+    var list = sortPeople(people).filter(function (p) {
+      return !q || p.first_name.toLowerCase().indexOf(q) !== -1 || p.code.indexOf(q) !== -1;
+    });
+    if (!people.length) { el.innerHTML = '<p class="empty">No one else has joined yet. This list fills up as people arrive.</p>'; return; }
+    if (!list.length) { el.innerHTML = '<p class="empty">No one matches "' + esc(q) + '".</p>'; return; }
+    el.innerHTML = list.map(function (p) {
+      return '<div class="person">' +
+        '<img class="avatar" src="' + esc(p.photo_url || "") + '" alt="" loading="lazy">' +
+        '<div class="info">' +
+          '<div class="name">' + esc(p.first_name) + '</div>' +
+          '<div class="meta">Code ' + esc(p.code) + '</div>' +
+          '<div class="picks">' +
+            '<button class="pick friend" data-id="' + esc(p.id) + '" data-kind="friend" aria-pressed="' + (p.my_pick === "friend") + '">Friend</button>' +
+            '<button class="pick date" data-id="' + esc(p.id) + '" data-kind="date" aria-pressed="' + (p.my_pick === "date") + '">Date</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+  }
+  function onPick(e) {
+    var b = e.target.closest(".pick");
+    if (!b) return;
+    var id = b.getAttribute("data-id"), kind = b.getAttribute("data-kind");
+    var p = people.filter(function (x) { return x.id === id; })[0];
+    if (!p) return;
+    var before = p.my_pick;
+    var next = before === kind ? null : kind;
+    p.my_pick = next; drawPeople();
+    rpc("nfs_set_pick", { p_id: session.id, p_secret: session.secret, p_target: id, p_kind: next })
+      .then(function () {
+        toast(next ? (next === "date" ? "Date" : "Friend") + " saved for " + p.first_name : "Removed");
+      })
+      .catch(function (err) { p.my_pick = before; drawPeople(); toast(friendly(err)); });
+  }
+
+  // ---------- matches ----------
+  function renderMatches() {
+    app.innerHTML =
+      '<h2 style="text-align:center">Your matches</h2>' +
+      '<div id="matchList"><p class="empty">Loading…</p></div>' +
+      '<button class="btn secondary" id="refreshM">Check again</button>' +
+      '<p class="note">Matches appear when you both pick each other. This page also updates by itself.</p>' +
+      '<a class="small-link" href="' + esc(C.MERCH_URL) + '" target="_blank" rel="noopener">Shop Off the Apps merch</a>';
+    document.getElementById("refreshM").addEventListener("click", loadMatches);
+    loadMatches();
+    autoRefresh(loadMatches);
+  }
+  function loadMatches() {
+    return rpc("nfs_matches", { p_id: session.id, p_secret: session.secret }).then(function (rows) {
+      var el = document.getElementById("matchList");
+      if (!el || current !== "matches") return;
+      if (!rows.length) {
+        el.innerHTML = '<p class="empty">No matches yet. Keep chatting, and tap Friend or Date for anyone you liked!</p>';
+        return;
+      }
+      el.innerHTML = rows.map(function (m) {
+        var ig = igHref(m.instagram);
+        var phone = (m.phone || "").replace(/[^\d+]/g, "");
+        return '<div class="person">' +
+          '<img class="avatar" src="' + esc(m.photo_url || "") + '" alt="" loading="lazy">' +
+          '<div class="info">' +
+            '<div class="name">' + esc(m.first_name) + ' <span class="badge ' + esc(m.match_type) + '">' + (m.match_type === "date" ? "Date match" : "Friend match") + '</span></div>' +
+            '<div class="contact">' +
+              (ig ? '<a href="' + esc(ig) + '" target="_blank" rel="noopener">Instagram</a>' : '') +
+              (phone ? '<a href="sms:' + esc(phone) + '">Text ' + esc(m.phone) + '</a>' : '') +
+              (!ig && !phone ? '<span class="meta">No contact shared. Find them before you leave!</span>' : '') +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      }).join("");
+    }).catch(function (err) {
+      var el = document.getElementById("matchList");
+      if (el) el.innerHTML = '<div class="error" role="alert">' + esc(friendly(err)) + '</div>';
+    });
+  }
+
+  // ---------- start ----------
+  function start() {
+    var params = new URLSearchParams(location.search);
+    var r = params.get("resume");
+    if (r && r.indexOf(".") > 0) {
+      var parts = r.split(".");
+      saveSession({ id: parts[0], secret: parts[1] });
+      history.replaceState(null, "", location.pathname);
+    }
+    session = loadSession();
+    if (!session) return show("join");
+    rpc("nfs_me", { p_id: session.id, p_secret: session.secret }).then(function (rows) {
+      if (rows.length) { me = rows[0]; show("home"); }
+      else { clearSession(); session = null; show("join"); }
+    }).catch(function (err) {
+      app.innerHTML = '<div class="card center"><p>' + esc(friendly(err)) + '</p>' +
+        '<button class="btn" onclick="location.reload()">Try again</button></div>';
+    });
+  }
+
+  if (!C || /YOUR-PROJECT/.test(C.SUPABASE_URL)) {
+    app.innerHTML = '<div class="error">Setup needed: add your Supabase URL and key to config.js.</div>';
+  } else {
+    start();
+  }
+})();
+</script>
+</body>
+</html>
