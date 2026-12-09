@@ -39,7 +39,11 @@
   .btn img { width: 24px; height: 24px; }
   .photo-pick { display: flex; align-items: center; gap: 14px; }
   .photo-pick .preview { width: 84px; height: 84px; border-radius: 50%; border: 2px dashed var(--navy); background: #fff center/cover no-repeat; flex: none; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--muted); text-align: center; }
-  .photo-pick label.btn { margin: 0; width: auto; flex: 1; font-size: 16px; }
+  .photo-pick label.btn, .photo-pick .btn { margin: 0; width: auto; font-size: 16px; }
+  .photo-btns { flex: 1; display: grid; gap: 8px; }
+  .btn.ghost { background: transparent; color: var(--navy); border: 2px dashed var(--navy); min-height: 44px; }
+  .btn.ghost[aria-expanded=true] { background: var(--navy); color: var(--cream); border-style: solid; }
+  .joinedlink { display: block; width: 100%; margin: -4px 0 14px; background: #FBEAE3; border: 2px solid var(--coral); border-radius: 12px; padding: 12px 14px; min-height: 48px; font: inherit; font-size: 17px; font-weight: 700; color: var(--coral); cursor: pointer; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; margin-top: 16px; }
   .check input { width: 22px; height: 22px; margin-top: 2px; flex: none; }
@@ -65,6 +69,14 @@
   .contact a { color: var(--navy); font-weight: 600; margin-right: 14px; }
   .found { text-align: center; }
   .found img { width: 160px; height: 160px; border-radius: 50%; object-fit: cover; border: 3px solid var(--navy); }
+  .initial { display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; }
+  .avatar.initial { font-size: 26px; }
+  .myselfie.initial { font-size: 48px; }
+  .foundinit { width: 160px; height: 160px; margin: 0 auto; border-radius: 50%; border: 3px solid var(--navy); font-size: 64px; }
+  .lookcard { display: grid; gap: 4px; margin: 6px auto 12px; max-width: 320px; text-align: left; background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 15px; }
+  .lookcard span { display: inline-block; min-width: 72px; font-weight: 700; color: var(--muted); }
+  #lookBox[hidden] { display: none; }
+  .myselfie { display: block; width: 120px; height: 120px; margin: 0 auto 12px; border-radius: 50%; object-fit: cover; border: 3px solid var(--navy); box-shadow: 0 0 0 5px var(--cream), 0 0 0 7px #F4B77C; background: var(--line); }
   .found .name { font-family: 'DM Serif Display', serif; font-size: 36px; margin: 8px 0 4px; }
   input.code-input { font-family: Oswald, sans-serif; font-size: 44px; text-align: center; letter-spacing: 10px; }
   nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: var(--navy); padding-bottom: env(safe-area-inset-bottom); z-index: 10; }
@@ -118,6 +130,26 @@
   function clearSession() { try { localStorage.removeItem(LS_KEY); } catch (e) {} }
   function rpc(name, args) {
     return sb.rpc(name, args).then(function (r) { if (r.error) throw r.error; return r.data || []; });
+  }
+  var AV_COLORS = ["#B4472F", "#1F6F6C", "#1E3A4C", "#C98A2B", "#7A4E8C", "#3F7D3A"];
+  function parseLook(url) {
+    if (!url || String(url).indexOf("look:") !== 0) return null;
+    try { var a = JSON.parse(decodeURIComponent(String(url).slice(5))); return Array.isArray(a) ? a : null; } catch (e) { return null; }
+  }
+  function isPhoto(url) { return !!url && String(url).indexOf("look:") !== 0; }
+  function lookText(url) {
+    var l = parseLook(url); if (!l) return "";
+    return l.map(function (x) { return esc(x); }).join(" · ");
+  }
+  function lookBlock(url) {
+    var l = parseLook(url); if (!l) return "";
+    return '<div class="lookcard"><div><span>Hair</span>' + esc(l[0]) + '</div><div><span>Top</span>' + esc(l[1]) + '</div><div><span>Bottoms</span>' + esc(l[2]) + '</div></div>';
+  }
+  function avatarHtml(name, url, cls) {
+    if (isPhoto(url)) return '<img class="' + cls + '" src="' + esc(url) + '" alt="" loading="lazy">';
+    var n = String(name || "?"), h = 0;
+    for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) % 997;
+    return '<div class="' + cls + ' initial" style="background:' + AV_COLORS[h % AV_COLORS.length] + '" aria-hidden="true">' + esc(n.charAt(0).toUpperCase()) + '</div>';
   }
   function uuid() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -277,6 +309,7 @@
     joinState = { gender: null, heard: null, blob: null, share: null };
     app.innerHTML =
       '<form class="card" id="joinForm" novalidate>' +
+        '<button type="button" class="joinedlink" id="toBack">Already joined? Get back in ↓</button>' +
         '<h2>Aloha! 🌺</h2>' +
         '<p>Join the game in under a minute. You\'ll get your code for your name tag and postcard.</p>' +
         '<label for="fn">First name</label>' +
@@ -290,12 +323,25 @@
           '<button type="button" class="chip" data-g="man" aria-pressed="false">Man</button>' +
           '<button type="button" class="chip" data-g="nonbinary" aria-pressed="false">Non-binary</button>' +
         '</div>' +
-        '<label>Selfie <span class="hint">so your writer can spot you</span></label>' +
+        '<label>Photo <span class="hint">helps your writer spot you</span></label>' +
         '<div class="photo-pick">' +
           '<div class="preview" id="preview" aria-hidden="true">No photo yet</div>' +
-          '<label class="btn secondary" for="photo">Take a selfie</label>' +
+          '<div class="photo-btns">' +
+            '<label class="btn secondary" for="photo">Take a selfie</label>' +
+            '<button type="button" class="btn ghost" id="noPhotoBtn" aria-expanded="false">No photo</button>' +
+          '</div>' +
           '<input class="sr" type="file" id="photo" accept="image/*" capture="user">' +
         '</div>' +
+        '<div id="lookBox" hidden>' +
+          '<p class="hint" style="margin:10px 0 0"><b>No photo?</b> Tell people what you look like tonight, so your writer can find you.</p>' +
+          '<label for="lookHair">Hair</label>' +
+          '<input type="text" id="lookHair" maxlength="30" placeholder="e.g. long curly brown">' +
+          '<label for="lookTop">Shirt / top</label>' +
+          '<input type="text" id="lookTop" maxlength="30" placeholder="e.g. red sweater">' +
+          '<label for="lookBottom">Pants / bottoms</label>' +
+          '<input type="text" id="lookBottom" maxlength="30" placeholder="e.g. black jeans">' +
+        '</div>' +
+        '<p class="hint" style="margin:4px 0 0">🔒 Only people here tonight see it. Never used for marketing. Deleted within 30 days.</p>' +
         '<label for="ph">Phone number <span class="hint">used to get you back in if you switch phones</span></label>' +
         '<input type="tel" id="ph" autocomplete="tel" maxlength="30" required>' +
         '<label for="ig">Instagram <span class="hint">optional</span></label>' +
@@ -315,7 +361,7 @@
         '</div>' +
         '<label class="check"><input type="checkbox" id="follow"> Off the Apps can follow me on Instagram and tag me in event photos.</label>' +
         '<p class="hint" style="margin-top:16px">📸 Photos and video will be taken tonight and may be used in Off the Apps and Millie\'s marketing. ' +
-          'By joining, you agree. Prefer not to be in photos? Grab a second name tag at check-in and wear it, so our photographer knows to skip you. Your selfie here is only used inside this game. ' +
+          'By joining, you agree. Prefer not to be in photos? Grab a second name tag at check-in and wear it, so our photographer knows to skip you. Your photo or description here is only used inside this game. ' +
           'See our <a href="terms.html" target="_blank" rel="noopener">Terms &amp; Privacy</a>.</p>' +
         '<div id="joinErr"></div>' +
         '<button type="submit" class="btn" id="joinBtn">Agree &amp; get my code</button>' +
@@ -341,16 +387,35 @@
       clearTimeout(takenTimer); takenTimer = setTimeout(refreshTaken, 400);
     });
     document.getElementById("nick").addEventListener("focus", refreshTaken);
-    document.getElementById("photo").addEventListener("change", function (e) {
+    function onPhoto(e) {
       var f = e.target.files && e.target.files[0];
       if (!f) return;
       var prev = document.getElementById("preview");
       prev.textContent = "…";
       compressImage(f, 640, 0.8).then(function (blob) {
         joinState.blob = blob;
+        var lb = document.getElementById("lookBox"); if (lb) lb.hidden = true;
         prev.textContent = "";
         prev.style.backgroundImage = "url(" + URL.createObjectURL(blob) + ")";
       }).catch(function (err) { prev.textContent = "Try again"; showJoinError(err.message); });
+    }
+    document.getElementById("photo").addEventListener("change", onPhoto);
+    document.getElementById("noPhotoBtn").addEventListener("click", function () {
+      var lb = document.getElementById("lookBox"), prev = document.getElementById("preview");
+      if (!lb.hidden) {
+        lb.hidden = true; this.setAttribute("aria-expanded", "false");
+        prev.textContent = "No photo yet";
+        return;
+      }
+      lb.hidden = false; this.setAttribute("aria-expanded", "true");
+      joinState.blob = null;
+      prev.style.backgroundImage = ""; prev.textContent = "No photo";
+      document.getElementById("lookHair").focus();
+    });
+    document.getElementById("toBack").addEventListener("click", function () {
+      var bf = document.getElementById("backForm");
+      bf.scrollIntoView({ behavior: "smooth", block: "start" });
+      setTimeout(function () { document.getElementById("bph").focus(); }, 400);
     });
     form.addEventListener("submit", submitJoin);
   }
@@ -391,22 +456,34 @@
       return showJoinError("There's already a " + name + " " + nick + " here. Please pick another last name.");
     if (nick) name = name + " " + nick;
     if (!joinState.gender) return showJoinError("Please pick Woman, Man or Non-binary.");
-    if (!joinState.blob) return showJoinError("Please take a selfie so your writer can find you.");
     var igVal = document.getElementById("ig").value.trim().replace(/^@+$/, "");
     var phVal = document.getElementById("ph").value.replace(/\D/g, "");
     if (!phVal) return showJoinError("Please add your phone number. It's how you get back in if you switch phones.");
     if (phVal.length < 7) return showJoinError("That phone number looks too short. Please check it.");
     if (!joinState.share) return showJoinError("Please choose what your matches should see: Instagram, Phone number or Both.");
     if (joinState.share !== "phone" && !igVal) return showJoinError("Add your Instagram handle, or choose Phone number for what matches see.");
+    var look = null;
+    if (!joinState.blob) {
+      var lh = document.getElementById("lookHair").value.trim(),
+          lt = document.getElementById("lookTop").value.trim(),
+          lbm = document.getElementById("lookBottom").value.trim();
+      if (document.getElementById("lookBox").hidden) return showJoinError("Take a selfie, or tap No photo and describe what you're wearing, so your writer can find you.");
+      if (!lh || !lt || !lbm) return showJoinError("Please fill in your hair, top and bottoms so your writer can find you.");
+      look = "look:" + encodeURIComponent(JSON.stringify([lh, lt, lbm]));
+    }
     showJoinError("");
     var btn = document.getElementById("joinBtn");
     btn.disabled = true; btn.textContent = "Joining…";
 
     var path = C.EVENT_ID + "/" + uuid() + ".jpg";
-    sb.storage.from("nfs-selfies").upload(path, joinState.blob, { contentType: "image/jpeg", upsert: false })
-      .then(function (r) {
-        if (r.error) throw r.error;
-        var url = sb.storage.from("nfs-selfies").getPublicUrl(path).data.publicUrl;
+    var upload = joinState.blob
+      ? sb.storage.from("nfs-selfies").upload(path, joinState.blob, { contentType: "image/jpeg", upsert: false }).then(function (r) {
+          if (r.error) throw r.error;
+          return sb.storage.from("nfs-selfies").getPublicUrl(path).data.publicUrl;
+        })
+      : Promise.resolve(look);
+    upload
+      .then(function (url) {
         return rpc("nfs_join", {
           p_event: C.EVENT_ID, p_first_name: name, p_gender: joinState.gender, p_photo_url: url,
           p_instagram: document.getElementById("ig").value, p_phone: document.getElementById("ph").value,
@@ -430,6 +507,8 @@
   function renderHome() {
     app.innerHTML =
       '<div class="card center">' +
+        avatarHtml(me.first_name, me.photo_url, "myselfie") +
+        lookBlock(me.photo_url) +
         '<p class="eyebrow">HI ' + esc(me.first_name.toUpperCase()) + '! YOUR CODE</p>' +
         '<div class="code">' + esc(me.code) + '</div>' +
         '<p>Show this screen at check-in and we\'ll write <b>' + esc(me.code) + '</b> on your name tag.</p>' +
@@ -466,7 +545,8 @@
         var w = rows[0];
         out.innerHTML =
           '<div class="card found">' +
-            (w.photo_url ? '<img src="' + esc(w.photo_url) + '" alt="Photo of ' + esc(w.first_name) + '">' : '') +
+            (isPhoto(w.photo_url) ? '<img src="' + esc(w.photo_url) + '" alt="Photo of ' + esc(w.first_name) + '">' : avatarHtml(w.first_name, null, "foundinit")) +
+            (isPhoto(w.photo_url) ? '' : '<p class="hint" style="margin:8px 0 4px">No photo. Look for <b>#' + esc(code) + '</b> on their name tag' + (parseLook(w.photo_url) ? ', and:' : '.') + '</p>' + lookBlock(w.photo_url)) +
             '<div class="name">' + esc(w.first_name) + '</div>' +
             '<p>wrote your note. Go find them and say hi! 👋</p>' +
             '<div id="foundPick"></div>' +
@@ -556,10 +636,10 @@
     if (!list.length) { el.innerHTML = '<p class="empty">No one matches "' + esc(q) + '".</p>'; return; }
     el.innerHTML = list.map(function (p) {
       return '<div class="person">' +
-        '<img class="avatar" src="' + esc(p.photo_url || "") + '" alt="" loading="lazy">' +
+        avatarHtml(p.first_name, p.photo_url, "avatar") +
         '<div class="info">' +
           '<div class="name">' + esc(p.first_name) + '</div>' +
-          '<div class="meta">Code ' + esc(p.code) + '</div>' +
+          '<div class="meta">Code ' + esc(p.code) + (parseLook(p.photo_url) ? ' · ' + lookText(p.photo_url) : '') + '</div>' +
           '<div class="picks">' +
             '<button class="pick friend" data-id="' + esc(p.id) + '" data-kind="friend" aria-pressed="' + (p.my_pick === "friend") + '">Friend</button>' +
             '<button class="pick date" data-id="' + esc(p.id) + '" data-kind="date" aria-pressed="' + (p.my_pick === "date") + '">Date</button>' +
@@ -610,7 +690,7 @@
         var ig = igHref(m.instagram);
         var phone = (m.phone || "").replace(/[^\d+]/g, "");
         return '<div class="person">' +
-          '<img class="avatar" src="' + esc(m.photo_url || "") + '" alt="" loading="lazy">' +
+          avatarHtml(m.first_name, m.photo_url, "avatar") +
           '<div class="info">' +
             '<div class="name">' + esc(m.first_name) + ' <span class="badge ' + esc(m.match_type) + '">' + (m.match_type === "date" ? "Date match" : "Friend match") + '</span></div>' +
             '<div class="contact">' +
