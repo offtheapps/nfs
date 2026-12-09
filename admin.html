@@ -65,7 +65,7 @@
     <div class="card" style="margin-top:14px">
       <div class="row">
         <button id="doorQr">Show door QR</button>
-        <button class="light" id="copyFollow">Copy IG handles to follow</button>
+        <button class="light" id="copyFollow">Copy IG handles OK to tag</button>
         <button class="light" id="refresh">Refresh</button>
       </div>
       <p class="muted" id="updated" style="margin:10px 0 0"></p>
@@ -94,10 +94,14 @@
 (function () {
   "use strict";
   var C = window.NFS_CONFIG;
+  var EVQ = new URLSearchParams(location.search).get("event");
+  var IS_TEST = EVQ === "nfs-test";
+  if (IS_TEST) C.EVENT_ID = "nfs-test";
   var sb = supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, { auth: { persistSession: false } });
   var KEY_LS = "nfs_admin_key";
   var adminKey = null, rows = [], timer = null;
-  var guestUrl = new URL("index.html", location.href).href;
+  var guestUrl = new URL(IS_TEST ? "test.html" : "index.html", location.href).href;
+  if (IS_TEST) { var hh = document.querySelector("h1"); hh.textContent = "🧪 TEST · " + hh.textContent; hh.style.background = "#ffd23f"; hh.style.padding = "6px 10px"; hh.style.borderRadius = "8px"; document.title = "TEST · " + document.title; }
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -138,7 +142,7 @@
         '<div class="info">' +
           '<div class="name">' + esc(r.first_name) + ' <span class="code">' + esc(r.code) + '</span></div>' +
           '<div class="meta">' + esc(r.gender) + ' · ' + esc(r.heard_from || "—") + ' · picks ' + r.picks_made + ' · matches ' + r.matches +
-            (r.follow_ok && r.instagram ? ' · OK to follow ' + esc(r.instagram) : '') + '</div>' +
+            (r.follow_ok && r.instagram ? ' · OK to tag ' + esc(r.instagram) : '') + '</div>' +
         '</div>' +
         '<button class="light" data-resume="' + esc(r.id) + '">Resume QR</button>' +
         '<button class="danger" data-del="' + esc(r.id) + '" aria-label="Delete ' + esc(r.first_name) + '">✕</button>' +
@@ -178,7 +182,7 @@
   document.getElementById("copyFollow").addEventListener("click", function () {
     var handles = rows.filter(function (r) { return r.follow_ok && r.instagram; }).map(function (r) { return r.instagram; });
     var text = handles.join("\n");
-    if (!handles.length) return window.alert("No one has opted in with an Instagram handle yet.");
+    if (!handles.length) return window.alert("No one with an Instagram handle is OK to tag yet.");
     (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
       function () { window.alert("Copied " + handles.length + " handles."); },
       function () { window.prompt("Copy these handles:", text); });

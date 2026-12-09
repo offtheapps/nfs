@@ -313,7 +313,7 @@
       '<form class="card" id="joinForm" novalidate>' +
         '<button type="button" class="joinedlink" id="toBack">Already joined? Get back in ↓</button>' +
         '<h2>Aloha! 🌺</h2>' +
-        '<p>Join the game in under a minute. You\'ll get your code for your name tag and postcard.</p>' +
+        '<p>Join the game in under a minute. You\'ll get a code to write on your name tag and postcard.</p>' +
         '<label for="fn">First name</label>' +
         '<input type="text" id="fn" autocomplete="given-name" maxlength="20" required>' +
         '<label for="nick">Your Hawaiian last name 🌺 <span class="hint">optional</span></label>' +
@@ -354,16 +354,16 @@
           '<button type="button" class="chip" data-s="phone" aria-pressed="false">Phone number</button>' +
           '<button type="button" class="chip" data-s="both" aria-pressed="false">Both</button>' +
         '</div>' +
-        '<p class="hint" style="margin:6px 0 0">Only people you match with see this. Nobody else does.</p>' +
+        '<p class="hint" style="margin:6px 0 0">In the app, only people you match with see this.</p>' +
         '<label id="hLabel">How did you hear about tonight?</label>' +
         '<div class="chips" role="group" aria-labelledby="hLabel">' +
           ["Instagram", "Millie's", "A friend", "Astoria Live", "Eventbrite", "Other"].map(function (h) {
             return '<button type="button" class="chip" data-h="' + esc(h) + '" aria-pressed="false">' + esc(h) + '</button>';
           }).join("") +
         '</div>' +
-        '<label class="check"><input type="checkbox" id="follow"> Off the Apps can follow me on Instagram and tag me in event photos.</label>' +
-        '<p class="hint" style="margin-top:16px">📸 Photos and video will be taken tonight and may be used in Off the Apps and Millie\'s marketing. ' +
-          'By joining, you agree. Prefer not to be in photos? Grab a second name tag at check-in and wear it, so our photographer knows to skip you. Your photo or description here is only used inside this game. ' +
+        '<label class="check"><input type="checkbox" id="noTag"> Don\'t tag my Instagram in event photos.</label>' +
+        '<p class="hint" style="margin-top:16px">📸 We\'ll take photos and video tonight for Off the Apps, Millie\'s, and press covering the event. We never share your name or contact info with them unless you tell them to. Rather not be photographed? Grab a second name tag at check-in, write \u201cNo Photo\u201d and our photographer will skip you. ' +
+          'By joining, you agree. If you shared your Instagram, we may tag you unless you tick the box above. Your photo or description here is only used inside this game. ' +
           'See our <a href="terms.html" target="_blank" rel="noopener">Terms &amp; Privacy</a>.</p>' +
         '<button type="submit" class="btn" id="joinBtn">Agree &amp; get my code</button>' +
         '<div id="joinErr"></div>' +
@@ -499,7 +499,7 @@
         return rpc("nfs_join", {
           p_event: C.EVENT_ID, p_first_name: name, p_gender: joinState.gender, p_photo_url: url,
           p_instagram: document.getElementById("ig").value, p_phone: document.getElementById("ph").value,
-          p_heard_from: joinState.heard, p_follow_ok: document.getElementById("follow").checked,
+          p_heard_from: joinState.heard, p_follow_ok: !document.getElementById("noTag").checked,
           p_share: joinState.share
         }).then(function (rows) {
           var row = rows[0];
@@ -523,7 +523,7 @@
         lookBlock(me.photo_url) +
         '<p class="eyebrow">HI ' + esc(me.first_name.toUpperCase()) + '! YOUR CODE</p>' +
         '<div class="code">' + esc(me.code) + '</div>' +
-        '<p>Show this screen at check-in and we\'ll write <b>' + esc(me.code) + '</b> on your name tag.</p>' +
+        '<p>On your name tag, write <b>' + esc(me.first_name) + ' #' + esc(me.code) + '</b>.</p>' +
         '<p>Later, write <b>' + esc(me.code) + '</b> in the corner of your postcard.</p>' +
         '<p>Put your first name on the back of the postcard, under the round black sticker.</p>' +
       '</div>' +
