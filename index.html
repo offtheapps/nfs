@@ -71,6 +71,10 @@
   nav.tabs button { flex: 1; min-height: 64px; background: none; border: 0; color: #C9D3D9; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
   nav.tabs button[aria-current=page] { color: #fff; box-shadow: inset 0 4px 0 #F4B77C; }
   nav.tabs svg { width: 24px; height: 24px; }
+  nav.tabs button { position: relative; }
+  .tabdot { position: absolute; top: 8px; left: 50%; margin-left: 6px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #F4B77C; color: var(--navy); font-size: 12px; font-weight: 800; line-height: 20px; text-align: center; }
+  .matchpop { position: fixed; left: 16px; right: 16px; top: 16px; z-index: 100; background: var(--coral); color: #fff; border-radius: 16px; padding: 16px 18px; font-weight: 700; font-size: 17px; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,.25); cursor: pointer; }
+  .matchpop small { display: block; font-weight: 500; font-size: 14px; margin-top: 4px; opacity: .95; }
   .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--navy); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 15px; z-index: 20; max-width: 90vw; }
   .empty { text-align: center; color: var(--muted); padding: 24px 8px; }
 </style>
@@ -160,11 +164,57 @@
     });
   }
 
+  // ---------- new-match alerts ----------
+  var matchTimer = null;
+  function seenKey() { return "nfs_seen_matches_" + (session ? session.id : ""); }
+  function getSeen() { try { return JSON.parse(localStorage.getItem(seenKey())) || []; } catch (e) { return []; } }
+  function setSeen(list) { try { localStorage.setItem(seenKey(), JSON.stringify(list)); } catch (e) {} }
+  function matchKey(m) { return (m.photo_url || "") + "|" + m.first_name + "|" + m.match_type; }
+  function setTabDot(n) {
+    var b = tabs.querySelector('button[data-tab="matches"]');
+    if (!b) return;
+    var d = b.querySelector(".tabdot");
+    if (!n) { if (d) d.remove(); return; }
+    if (!d) { d = document.createElement("span"); d.className = "tabdot"; b.appendChild(d); }
+    d.textContent = n;
+  }
+  function matchPop(m) {
+    var old = document.querySelector(".matchpop"); if (old) old.remove();
+    var el = document.createElement("div");
+    el.className = "matchpop"; el.setAttribute("role", "status");
+    el.innerHTML = "🎉 It's a " + (m.match_type === "date" ? "date" : "friend") + " match with " + esc(m.first_name) + "!<small>Tap to see how to reach them</small>";
+    el.addEventListener("click", function () { el.remove(); show("matches"); });
+    document.body.appendChild(el);
+    setTimeout(function () { if (el.parentNode) el.remove(); }, 7000);
+    try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
+  }
+  function checkMatches() {
+    if (!session || !me) return Promise.resolve();
+    return rpc("nfs_matches", { p_id: session.id, p_secret: session.secret }).then(function (rows) {
+      var seen = getSeen();
+      var fresh = rows.filter(function (m) { return seen.indexOf(matchKey(m)) === -1; });
+      if (current === "matches") { setSeen(rows.map(matchKey)); setTabDot(0); return; }
+      if (fresh.length) {
+        matchPop(fresh[fresh.length - 1]);
+        setSeen(seen.concat(fresh.map(matchKey)));
+        window.__unseenMatches = (window.__unseenMatches || 0) + fresh.length;
+        setTabDot(window.__unseenMatches);
+      }
+    }).catch(function () {});
+  }
+  function startMatchWatch() {
+    if (matchTimer) return;
+    var secs = Math.max(5, C.REFRESH_SECONDS || 15);
+    matchTimer = setInterval(function () { if (!document.hidden) checkMatches(); }, secs * 1000);
+  }
+
   // ---------- navigation ----------
   function show(view) {
     current = view;
     if (timer) { clearInterval(timer); timer = null; }
     tabs.hidden = !me;
+    if (me) startMatchWatch();
+    if (view === "matches") { window.__unseenMatches = 0; setTabDot(0); }
     Array.prototype.forEach.call(tabs.querySelectorAll("button"), function (b) {
       if (b.getAttribute("data-tab") === view) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
@@ -419,10 +469,44 @@
             (w.photo_url ? '<img src="' + esc(w.photo_url) + '" alt="Photo of ' + esc(w.first_name) + '">' : '') +
             '<div class="name">' + esc(w.first_name) + '</div>' +
             '<p>wrote your note. Go find them and say hi! 👋</p>' +
+            '<div id="foundPick"></div>' +
           '</div>' +
           igButton("Follow @" + C.INSTAGRAM_HANDLE);
+        showFoundPick(code);
       }).catch(function (err) { out.innerHTML = '<div class="error" role="alert">' + esc(friendly(err)) + '</div>'; });
     });
+  }
+
+  // Friend / Date buttons right under the revealed writer
+  function showFoundPick(code) {
+    var box = document.getElementById("foundPick");
+    if (!box) return;
+    rpc("nfs_people", { p_id: session.id, p_secret: session.secret }).then(function (rows) {
+      var p = rows.filter(function (r) { return r.code === code; })[0];
+      if (!p || !document.getElementById("foundPick")) return;
+      function draw() {
+        box.innerHTML =
+          '<p class="hint" style="margin:14px 0 8px">After you\'ve met, would you like to see them again?</p>' +
+          '<div class="picks">' +
+            '<button class="pick friend" data-kind="friend" aria-pressed="' + (p.my_pick === "friend") + '">Friend</button>' +
+            '<button class="pick date" data-kind="date" aria-pressed="' + (p.my_pick === "date") + '">Date</button>' +
+          '</div>' +
+          '<p class="hint" style="margin:8px 0 0">They\'ll only find out if they pick you too. Tap again to undo.</p>';
+      }
+      draw();
+      box.onclick = function (e) {
+        var b = e.target.closest(".pick"); if (!b) return;
+        var kind = b.getAttribute("data-kind"), before = p.my_pick;
+        var next = before === kind ? null : kind;
+        p.my_pick = next; draw();
+        rpc("nfs_set_pick", { p_id: session.id, p_secret: session.secret, p_target: p.id, p_kind: next })
+          .then(function () {
+            toast(next ? (next === "date" ? "Date" : "Friend") + " saved for " + p.first_name : "Removed");
+            if (next) checkMatches();
+          })
+          .catch(function (err) { p.my_pick = before; draw(); toast(friendly(err)); });
+      };
+    }).catch(function () {});
   }
 
   // ---------- friend / date ----------
@@ -496,6 +580,7 @@
     rpc("nfs_set_pick", { p_id: session.id, p_secret: session.secret, p_target: id, p_kind: next })
       .then(function () {
         toast(next ? (next === "date" ? "Date" : "Friend") + " saved for " + p.first_name : "Removed");
+        if (next) checkMatches();
       })
       .catch(function (err) { p.my_pick = before; drawPeople(); toast(friendly(err)); });
   }
@@ -506,7 +591,7 @@
       '<h2 style="text-align:center">Your matches</h2>' +
       '<div id="matchList"><p class="empty">Loading…</p></div>' +
       '<button class="btn secondary" id="refreshM">Check again</button>' +
-      '<p class="note">Matches appear when you both pick each other. This page also updates by itself.</p>' +
+      '<p class="note">Matches appear when you both pick each other. You\'ll get a pop-up when it happens, wherever you are in the app.</p>' +
       '<a class="small-link" href="' + esc(C.MERCH_URL) + '" target="_blank" rel="noopener">Shop Off the Apps merch</a>';
     document.getElementById("refreshM").addEventListener("click", loadMatches);
     loadMatches();
@@ -516,6 +601,7 @@
     return rpc("nfs_matches", { p_id: session.id, p_secret: session.secret }).then(function (rows) {
       var el = document.getElementById("matchList");
       if (!el || current !== "matches") return;
+      setSeen(rows.map(matchKey));
       if (!rows.length) {
         el.innerHTML = '<p class="empty">No matches yet. Keep chatting, and tap Friend or Date for anyone you liked!</p>';
         return;
