@@ -32,6 +32,8 @@
   .guest .info { flex: 1; min-width: 0; }
   .guest .name { font-weight: 700; }
   .guest .meta { color: var(--muted); font-size: 13px; }
+  .guest .notag { color: #C62828; font-weight: 800; font-size: 14px; margin-top: 2px; }
+  a.igbtn { background: #fff; color: var(--navy); border: 2px solid var(--navy); border-radius: 10px; padding: 10px 14px; font-weight: 600; text-decoration: none; flex: none; min-height: 44px; box-sizing: border-box; display: inline-flex; align-items: center; }
   .code { font-family: Oswald, sans-serif; font-size: 22px; color: var(--teal); }
   .error { background: #FDE8E4; border: 2px solid var(--coral); border-radius: 10px; padding: 10px; margin-top: 10px; }
   .muted { color: var(--muted); font-size: 14px; }
@@ -82,7 +84,7 @@
     </div>
   </section>
 </main>
-<p style="text-align:center;font-size:12px;color:#5B6B75;margin:24px 0 12px">Dec 10 · build 4</p>
+<p style="text-align:center;font-size:12px;color:#5B6B75;margin:24px 0 12px">Dec 12 · build 1</p>
 
 <dialog id="qrDialog">
   <h2 id="qrTitle" style="margin:0 0 4px"></h2>
@@ -95,6 +97,10 @@
 (function () {
   "use strict";
   var C = window.NFS_CONFIG;
+  function igHandle(s) {
+    var v = String(s || "").trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/^@/, "").replace(/\/.*$/, "");
+    return /^[A-Za-z0-9._]{1,30}$/.test(v) ? v : "";
+  }
   var EVQ = new URLSearchParams(location.search).get("event");
   var IS_TEST = EVQ === "nfs-test";
   if (IS_TEST) C.EVENT_ID = "nfs-test";
@@ -144,7 +150,9 @@
           '<div class="name">' + esc(r.first_name) + ' <span class="code">' + esc(r.code) + '</span></div>' +
           '<div class="meta">' + esc(r.gender) + ' · ' + esc(r.heard_from || "—") + ' · picks ' + r.picks_made + ' · matches ' + r.matches +
             (r.follow_ok && r.instagram ? ' · OK to tag ' + esc(r.instagram) : '') + '</div>' +
+          (r.follow_ok === false ? '<div class="notag">Do NOT tag on Instagram.</div>' : '') +
         '</div>' +
+        (igHandle(r.instagram) ? '<a class="igbtn" href="https://instagram.com/' + encodeURIComponent(igHandle(r.instagram)) + '" target="_blank" rel="noopener">Instagram</a>' : '') +
         '<button class="light" data-resume="' + esc(r.id) + '">Resume QR</button>' +
         '<button class="danger" data-del="' + esc(r.id) + '" aria-label="Delete ' + esc(r.first_name) + '">✕</button>' +
       '</div>';
