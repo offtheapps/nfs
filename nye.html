@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>OTA NYE Game</title>
+<style>
+  :root {
+    --bg: #0B1020;
+    --card: #151B33;
+    --card2: #1D2547;
+    --gold: #F5C451;
+    --pink: #FF3F7A;
+    --orange: #FF5C1A;
+    --text: #F4F1EA;
+    --muted: #9AA3C0;
+    --good: #3DDC97;
+    --bad: #FF6B6B;
+    --radius: 16px;
+    --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; }
+  body::before {
+    content: ''; position: fixed; inset: 0; z-index: -1;
+    background: radial-gradient(circle at 20% 0%, rgba(255,63,122,.18), transparent 45%),
+                radial-gradient(circle at 90% 100%, rgba(245,196,81,.15), transparent 45%);
+  }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 20px 18px 40px; }
+  .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+  .mark { display: flex; align-items: center; gap: 10px; font-weight: 800; }
+  .mark i { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, var(--orange), var(--pink));
+    display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 15px; }
+  .mark span { font-size: 15px; line-height: 1.1; }
+  .mark small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); }
+  .pts { font-weight: 800; color: var(--gold); font-size: 15px; }
+  h1 { font-size: 30px; font-weight: 900; line-height: 1.1; margin-bottom: 10px; }
+  h2 { font-size: 22px; font-weight: 800; line-height: 1.2; margin-bottom: 8px; }
+  p { color: var(--muted); line-height: 1.5; font-size: 15px; }
+  .card { background: var(--card); border: 1px solid rgba(255,255,255,.07); border-radius: var(--radius); padding: 18px; margin-bottom: 14px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--gold); background: rgba(245,196,81,.12); padding: 5px 10px; border-radius: 99px; margin-bottom: 12px; }
+  input[type=text] { width: 100%; padding: 16px; font-size: 18px; border-radius: 12px; border: 2px solid rgba(255,255,255,.12);
+    background: var(--card2); color: var(--text); outline: none; margin: 14px 0; font-family: var(--font); }
+  input[type=text]:focus { border-color: var(--gold); }
+  input.code { text-align: center; font-size: 34px; font-weight: 900; letter-spacing: .25em; text-transform: uppercase; }
+  .btn { display: block; width: 100%; padding: 17px; font-size: 17px; font-weight: 800; border: 0; border-radius: 14px;
+    cursor: pointer; font-family: var(--font); margin-top: 10px; color: #1A0A05;
+    background: linear-gradient(135deg, var(--gold), #FFDD8A); }
+  .btn.alt { background: var(--card2); color: var(--text); border: 1px solid rgba(255,255,255,.12); }
+  .btn.small { padding: 11px; font-size: 14px; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .opt { display: block; width: 100%; text-align: left; padding: 16px 18px; font-size: 17px; font-weight: 600; margin-top: 10px;
+    border-radius: 14px; border: 2px solid rgba(255,255,255,.1); background: var(--card2); color: var(--text); cursor: pointer; font-family: var(--font); }
+  .opt:active, .opt.sel { border-color: var(--gold); background: rgba(245,196,81,.14); }
+  .opt.right { border-color: var(--good); background: rgba(61,220,151,.15); }
+  .opt.wrong { border-color: var(--bad); background: rgba(255,107,107,.12); }
+  .bigcode { font-size: 52px; font-weight: 900; letter-spacing: .2em; color: var(--gold); text-align: center; padding: 8px 0 4px 0.2em; }
+  .center { text-align: center; }
+  .count { font-size: 15px; color: var(--muted); text-align: center; margin-bottom: 16px; }
+  .count b { color: var(--text); }
+  .row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+  .row:last-child { border-bottom: 0; }
+  .rank { width: 28px; font-weight: 900; color: var(--muted); }
+  .rank.r1 { color: var(--gold); }
+  .rname { flex: 1; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rpts { font-weight: 900; color: var(--gold); }
+  .me { background: rgba(245,196,81,.08); margin: 0 -10px; padding-left: 10px; padding-right: 10px; border-radius: 10px; }
+  .pill { font-size: 13px; font-weight: 700; color: var(--muted, #aab); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chip { border: 1.5px solid rgba(255,255,255,.22); background: transparent; color: inherit; border-radius: 999px; padding: 8px 13px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .chip.on { background: var(--gold, #f5c451); border-color: var(--gold, #f5c451); color: #14172a; }
+  .status { font-size: 14px; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--card2); color: var(--muted); }
+  .status.ok { color: var(--good); }
+  .big { font-size: 64px; text-align: center; margin: 6px 0; }
+  .banner { background: rgba(255,107,107,.15); border: 1px solid var(--bad); color: #FFB4B4; border-radius: 12px; padding: 12px; margin-bottom: 14px; font-size: 14px; }
+  .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: #fff; color: #111; padding: 12px 18px;
+    border-radius: 12px; font-weight: 700; font-size: 14px; z-index: 50; max-width: 90vw; box-shadow: 0 8px 30px rgba(0,0,0,.4); }
+  .toast.error { background: var(--bad); color: #fff; }
+  .link { color: var(--muted); font-size: 13px; text-align: center; margin-top: 22px; text-decoration: underline; cursor: pointer; }
+  .small-q { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .bigboard .rname { font-size: 20px; } .bigboard .rpts { font-size: 22px; } .bigboard .rank { font-size: 20px; }
+  .x { background: none; border: 0; color: var(--bad); font-size: 18px; cursor: pointer; padding: 4px 8px; }
+  .avatar { border-radius: 50%; object-fit: cover; flex: none; background: var(--card2); display: block; }
+  .avatar.ph { display: flex; align-items: center; justify-content: center; font-weight: 900; color: var(--gold); background: var(--card2); border: 2px solid rgba(245,196,81,.35); }
+  .photo-pick { display: inline-block; text-align: center; cursor: pointer; color: var(--muted); font-size: 14px; font-weight: 700; margin: 4px 0 6px; }
+  .photo-pick .circle { width: 96px; height: 96px; border-radius: 50%; border: 2px dashed rgba(245,196,81,.55); display: flex; align-items: center; justify-content: center; font-size: 34px; margin: 0 auto 6px; overflow: hidden; background: var(--card2); }
+  .photo-pick .circle img { width: 100%; height: 100%; object-fit: cover; }
+  .fld { font-size: 12px; color: var(--muted); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; margin-top: 10px; }
+  .fld + input[type=text] { margin: 6px 0 4px; padding: 13px 14px; font-size: 16px; }
+  select { width: 100%; padding: 14px; font-size: 16px; border-radius: 12px; border: 2px solid rgba(255,255,255,.12); background: var(--card2); color: var(--text); margin: 8px 0 4px; font-family: var(--font); }
+  pre.log { white-space: pre-wrap; font-size: 13px; color: var(--text); line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// ═══════════ CONFIG (same Supabase project as the icebreaker; NO new tables) ═══════════
+const SUPABASE_URL = 'https://tnzwzesxjenxygeraeui.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_nLGZYGtV-BXSjQkTCjeZLQ_MDaRnvVT';
+const EVENT_ID = 'f6915792-0cc0-43f1-a19d-f5da04ccff08'; // existing event row; NYE players are tagged inside `answers`
+const ADMIN_PASSWORD = 'ota2026';
+
+const QUESTIONS = [
+  { q: 'Your ideal midnight moment?', opts: ['A big kiss', 'Group hug with friends', 'Dancing like nobody is watching', 'Already in bed (be honest)'] },
+  { q: 'Your 2027 theme?', opts: ['Say yes more', 'Get healthier', 'Make more money', 'Travel everywhere'] },
+  { q: 'Dream weekend?', opts: ['Beach with no plans', 'City break, packed itinerary', 'Cabin in the woods', 'Home, couch, zero obligations'] },
+  { q: 'Which would you rather have tonight?', opts: ['Unlimited pizza', 'Unlimited tacos', 'Unlimited sushi', 'Unlimited dumplings'] },
+  { q: 'Your party personality?', opts: ['Life of the party', 'Deep convo in the corner', 'Always near the snacks', 'First to leave'] },
+  { q: 'Pick a 2026 vibe:', opts: ['Chaotic but fun', 'Growth year', 'Survived it', 'Best year yet'] },
+  { q: 'Best way to meet someone new?', opts: ['Through friends', 'At an event', 'Random encounter', 'An app (the horror)'] },
+  { q: 'Your New Year resolution survival time?', opts: ['Gone by Jan 3', 'Lasts until February', 'Actually sticks', 'I do not make them'] },
+  { q: 'Karaoke song energy?', opts: ['Power ballad', 'Throwback pop', 'Rap I cannot keep up with', 'I will not sing'] },
+  { q: 'First thing on Jan 1?', opts: ['Brunch', 'Sleep until 3pm', 'Gym (for real)', 'Watch the whole day go by'] },
+];
+
+// ═══════════ PURE LOGIC (unit-tested) ═══════════
+/*LOGIC*/
+const TAG = 'nye2026';
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function genCode(rnd) { let s = ''; for (let i = 0; i < 4; i++) s += ALPHABET[Math.floor(rnd() * ALPHABET.length)]; return s; }
+function normCode(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function qIndex(idA, idB, n) {
+  const k = [String(idA), String(idB)].sort().join('|');
+  let h = 2166136261; for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); }
+  h ^= h >>> 16; h = Math.imul(h, 2246822507); h ^= h >>> 13; h = Math.imul(h, 3266489909); h ^= h >>> 16;
+  return (h >>> 0) % n;
+}
+function scoreOf(answers) {
+  const m = (answers && answers.meets) || {};
+  return Object.values(m).filter(x => x && x.result === 'right').length;
+}
+function metOf(answers) { // people you actually finished a round with (not abandoned ones)
+  const m = (answers && answers.meets) || {};
+  return Object.values(m).filter(x => x && x.done && (x.result === 'right' || x.result === 'wrong')).length;
+}
+function isNye(answers) { return !!answers && typeof answers === 'object' && answers.game === TAG; }
+function normPhone(s) { let d = String(s || '').replace(/\D/g, ''); if (d.length === 11 && d[0] === '1') d = d.slice(1); return d; }
+function normIg(s) { let h = String(s || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@/, '').split(/[/?#]/)[0]; return /^[A-Za-z0-9._]{1,30}$/.test(h) ? h : ''; }
+function fmtPhone(d) { d = String(d || ''); return d.length === 10 ? `(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}` : d; }
+const COLOR_HEX = { red:'#D64545', crimson:'#B3203A', burgundy:'#7B2338', maroon:'#7B2338', wine:'#7B2338', pink:'#F27FA6', rose:'#E58AA0', fuchsia:'#D63384', magenta:'#D63384', orange:'#F08A24', coral:'#F2776A', peach:'#F5B08A', yellow:'#F2D04B', gold:'#D9A92E', mustard:'#D2A42A', green:'#3FA36B', olive:'#7A8B3C', emerald:'#1F8A5B', mint:'#8FD6B0', teal:'#2A9D9D', turquoise:'#3CC2C2', blue:'#3C78D8', navy:'#1F2F5E', cobalt:'#2B56C4', denim:'#4A6FA5', purple:'#7B4BC2', violet:'#8A5BD0', lavender:'#B9A2E8', lilac:'#C8A8E0', white:'#F4F4F6', cream:'#F1E6CF', ivory:'#F1E6CF', beige:'#D6C3A3', tan:'#C9A576', khaki:'#B5A36A', brown:'#7A5238', chocolate:'#5A3A28', camel:'#B88A55', black:'#1E1E24', gray:'#8C93A3', grey:'#8C93A3', charcoal:'#3C4048', silver:'#BFC5D2', blonde:'#E3C16F', blond:'#E3C16F', brunette:'#5A3A28', ginger:'#C8642B', auburn:'#8A3B20', platinum:'#E8E3D0' };
+function mixHex(a, b, t) { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
+function pickColor(text, fallback, darkFb, lightFb) {
+  const tk = String(text || '').toLowerCase().replace(/[^a-z]+/g, ' ').trim().split(' ').filter(Boolean);
+  const i = tk.findIndex(w => COLOR_HEX[w]);
+  if (i >= 0) { let hex = COLOR_HEX[tk[i]]; const mod = tk[i - 1]; if (mod === 'dark' || mod === 'deep') hex = mixHex(hex, '#000000', .35); else if (['light', 'pale', 'baby', 'pastel'].includes(mod)) hex = mixHex(hex, '#ffffff', .4); return { hex, found: true }; }
+  if (tk.includes('dark')) return { hex: darkFb, found: false };
+  if (tk.includes('light')) return { hex: lightFb, found: false };
+  return { hex: fallback, found: false };
+}
+function figureSpec(look) {
+  look = look || {}; const hair = String(look.hair || '').toLowerCase(), top = String(look.top || '').toLowerCase(), bot = String(look.bottom || '').toLowerCase();
+  const has = (t, re) => re.test(t);
+  let hairStyle = 'medium';
+  if (has(hair, /bald|shaved/)) hairStyle = 'bald';
+  else if (has(hair, /\bbun\b|topknot/)) hairStyle = 'bun';
+  else if (has(hair, /pony/)) hairStyle = 'ponytail';
+  else if (has(hair, /braid|locs|dread/)) hairStyle = 'braids';
+  else if (has(hair, /curl|afro|coil|frizz/)) hairStyle = 'curly';
+  else if (has(hair, /long|waist|past/)) hairStyle = 'long';
+  else if (has(hair, /\bbob\b|shoulder/)) hairStyle = 'bob';
+  else if (has(hair, /short|buzz|pixie|crop|fade/)) hairStyle = 'short';
+  const hc = pickColor(hair, '#4A3426', '#2B2320', '#E3C16F');
+  let topKind = 'short';
+  if (has(top + ' ' + bot, /\bdress|gown|jumpsuit|romper/)) topKind = 'dress';
+  else if (has(top, /tank|sleeveless|strapless|camisole|\bcami\b|halter|bralette|crop top/)) topKind = 'sleeveless';
+  else if (has(top, /sweater|hoodie|jacket|coat|blazer|cardigan|long sleeve|sweatshirt|turtleneck|jumper|pullover|suit|flannel/)) topKind = 'long';
+  const tc = pickColor(top, '#8C93A3', '#3C4048', '#D5D8E2');
+  let botKind = 'pants';
+  if (has(bot, /skirt|kilt/)) botKind = 'skirt'; else if (has(bot, /shorts/)) botKind = 'shorts';
+  let bc = pickColor(bot, '#5A6072', '#2B2B33', '#D5D8E2');
+  if (!bc.found && has(bot, /jean|denim/)) bc = { hex: COLOR_HEX.denim, found: true };
+  if (!bc.found && has(bot, /legging/)) bc = { hex: '#2B2B33', found: true };
+  const dressText = has(top, /\bdress|gown|jumpsuit|romper/) ? top : bot;
+  const dressColor = topKind === 'dress' ? pickColor(dressText, '#8C93A3', '#3C4048', '#D5D8E2').hex : null;
+  return { hairStyle, hairColor: hc.hex, topKind, topColor: topKind === 'dress' ? dressColor : tc.hex, botKind, botColor: bc.hex, sparkle: has(top + ' ' + bot + ' ' + hair, /sparkl|sequin|glitter|shimmer|metallic|disco/) };
+}
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function judge(guess, partnerPick) { return (partnerPick === null || partnerPick === undefined) ? null : (guess === partnerPick ? 'right' : 'wrong'); }
+/*END LOGIC*/
+
+// ═══════════ DATA LAYER ═══════════
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const FAST = new URLSearchParams(location.search).has('fast'); // rehearsal: 4s instead of 5 min before guessing
+const GUESS_WAIT_MS = FAST ? 4000 : 5 * 60 * 1000; // 5 minutes of talking before you can guess
+
+async function fetchPlayers() {
+  const { data, error } = await sb.from('players').select('id,name,points,photo_url,answers').eq('event_id', EVENT_ID).limit(2000);
+  if (error) return { error, data: [] };
+  return { error: null, data: (data || []).filter(r => isNye(r.answers)) };
+}
+async function fetchRow(id) {
+  const { data, error } = await sb.from('players').select('id,name,points,photo_url,answers').eq('id', id).single();
+  return { data, error };
+}
+
+// ═══════════ STATE ═══════════
+let me = null;          // { id, name, code, answers }
+let pollT = null, tickT = null;
+let saveChain = Promise.resolve();
+const $app = document.getElementById('app');
+
+function stop() { clearInterval(pollT); clearInterval(tickT); pollT = tickT = null; }
+function toast(msg, kind) {
+  const t = document.createElement('div'); t.className = 'toast ' + (kind || ''); t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 3500);
+}
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+function points() { return scoreOf(me.answers); }
+
+function persist() {
+  const snapshot = JSON.parse(JSON.stringify(me.answers));
+  const pts = scoreOf(snapshot);
+  saveChain = saveChain.then(async () => {
+    const { error } = await sb.from('players').update({ answers: snapshot, points: pts }).eq('id', me.id);
+    if (error) { console.error('[NYE] save failed', JSON.stringify(error)); toast('Save failed: ' + (error.message || 'check connection'), 'error'); }
+  });
+  return saveChain;
+}
+
+function topbar() {
+  return `<div class="top">
+    <div class="mark"><i>OTA</i><span>NYE Game<small>Guess your partner</small></span></div>
+    ${me ? `<div class="pts">⭐ ${points()}</div>` : ''}
+  </div>`;
+}
+
+// ═══════════ PHOTO + LOOK ═══════════
+let pendingPhoto = null; // resized Blob waiting to upload
+function avatar(url, name, size) {
+  size = size || 44; const st = `width:${size}px;height:${size}px`;
+  return url ? `<img class="avatar" style="${st}" src="${esc(url)}" alt="" onerror="this.outerHTML='<div class=&quot;avatar ph&quot; style=&quot;${st}&quot;>${esc((name || '?').trim().charAt(0).toUpperCase())}</div>'">`
+             : `<div class="avatar ph" style="${st};font-size:${Math.round(size * .42)}px">${esc((name || '?').trim().charAt(0).toUpperCase())}</div>`;
+}
+function cleanLook(o) { const c = x => String(x || '').trim().slice(0, 40); return { hair: c(o.hair), top: c(o.top), bottom: c(o.bottom) }; }
+function lookLine(look) {
+  if (!look) return '';
+  return [['Hair', look.hair], ['Top', look.top], ['Bottom', look.bottom]].filter(([, v]) => v && String(v).trim()).map(([k, v]) => `${k}: ${esc(v)}`).join(' · ');
+}
+function hasLook(look) { return !!look && ['hair', 'top', 'bottom'].some(k => look[k] && String(look[k]).trim()); }
+function figureSVG(look, h) {
+  const f = figureSpec(look), SK = '#D3D6E4', SH = '#2A2F45', w = Math.round(h * .6);
+  let back = '', front = '';
+  const cap = `<circle cx="60" cy="35" r="23" fill="${f.hairColor}"/>`;
+  const hs = f.hairStyle;
+  if (hs === 'long' || hs === 'braids') back += `<rect x="34" y="14" width="52" height="${hs === 'braids' ? 84 : 74}" rx="22" fill="${f.hairColor}"/>`;
+  if (hs === 'bob') back += `<rect x="35" y="14" width="50" height="46" rx="18" fill="${f.hairColor}"/>`;
+  if (hs === 'curly') back += [[38, 32, 11], [82, 32, 11], [47, 19, 11], [73, 19, 11], [60, 14, 11], [36, 46, 9], [84, 46, 9], [60, 30, 22]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f.hairColor}"/>`).join('');
+  if (hs === 'ponytail') back += `<ellipse cx="86" cy="54" rx="7" ry="20" transform="rotate(-18 86 54)" fill="${f.hairColor}"/>`;
+  if (hs === 'bun') back += `<circle cx="60" cy="11" r="10" fill="${f.hairColor}"/>`;
+  if (hs !== 'bald' && hs !== 'curly') back += cap;
+  const legs = (y1, y2) => `<rect x="40" y="${y1}" width="18" height="${y2 - y1}" rx="6" fill="${SK}"/><rect x="62" y="${y1}" width="18" height="${y2 - y1}" rx="6" fill="${SK}"/>`;
+  let body = `<rect x="54" y="58" width="12" height="12" fill="${SK}"/>`;
+  const sleeve = (x, long) => long ? `<rect x="${x}" y="68" width="14" height="50" rx="7" fill="${f.topColor}"/>` : `<rect x="${x}" y="68" width="14" height="48" rx="7" fill="${SK}"/><rect x="${x}" y="68" width="14" height="${f.topKind === 'sleeveless' ? 8 : 22}" rx="7" fill="${f.topKind === 'sleeveless' ? SK : f.topColor}"/>`;
+  const long = f.topKind === 'long';
+  body += sleeve(22, long) + sleeve(84, long);
+  if (f.topKind === 'dress') {
+    body += legs(150, 188) + `<path d="M36 70 h48 v34 L98 154 H22 L36 104 z" fill="${f.topColor}"/>`;
+  } else {
+    if (f.botKind === 'pants') body += `<rect x="38" y="120" width="21" height="68" rx="7" fill="${f.botColor}"/><rect x="61" y="120" width="21" height="68" rx="7" fill="${f.botColor}"/>`;
+    else if (f.botKind === 'shorts') body += legs(146, 188) + `<rect x="38" y="120" width="21" height="34" rx="6" fill="${f.botColor}"/><rect x="61" y="120" width="21" height="34" rx="6" fill="${f.botColor}"/>`;
+    else body += legs(154, 188) + `<path d="M36 118 h48 L98 158 H22 z" fill="${f.botColor}"/>`;
+    body += `<rect x="36" y="66" width="48" height="60" rx="11" fill="${f.topColor}"/>`;
+  }
+  body += `<ellipse cx="49" cy="190" rx="11" ry="5" fill="${SH}"/><ellipse cx="71" cy="190" rx="11" ry="5" fill="${SH}"/>`;
+  front += `<circle cx="60" cy="40" r="20" fill="${SK}"/>`;
+  if (hs === 'curly') front += `<path d="M40 38 a20 20 0 0 1 40 0 q-20 -12 -40 0z" fill="${f.hairColor}"/>`; else if (hs !== 'bald') front += `<path d="M40 38 a20 20 0 0 1 40 0 q-20 -13 -40 0z" fill="${f.hairColor}"/>`;
+  let spark = '';
+  if (f.sparkle) spark = [[48, 84], [70, 96], [56, 110], [74, 76], [44, 102]].map(([x, y]) => `<path d="M${x} ${y - 5} l1.6 3.4 3.4 1.6 -3.4 1.6 -1.6 3.4 -1.6 -3.4 -3.4 -1.6 3.4 -1.6z" fill="#fff" opacity=".9"/>`).join('');
+  return `<svg viewBox="0 0 120 200" width="${w}" height="${h}" role="img" aria-label="Approximate outfit sketch" style="flex:none;display:block">${back}${body}${front}${spark}</svg>`;
+}
+function updateFig() {
+  const box = document.getElementById('fig-prev'); if (!box) return;
+  const g = id => (document.getElementById(id) || {}).value;
+  box.innerHTML = figureSVG({ hair: g('hair'), top: g('top'), bottom: g('bottom') }, 150);
+}
+function personCard(m) {
+  const l = lookLine(m.look);
+  const pic = (!m.photo && hasLook(m.look)) ? figureSVG(m.look, 108) : avatar(m.photo, m.name, 64);
+  return `<div class="card" style="display:flex;gap:14px;align-items:center">${pic}
+    <div><div style="font-weight:800;font-size:18px">${esc(m.name)}</div>${l ? `<div style="font-size:13px;color:var(--muted);margin-top:3px;line-height:1.4">${l}</div>` : ''}</div></div>`;
+}
+function shrinkPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      try {
+        const sc = Math.min(1, 480 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob(b => b ? resolve(b) : reject(new Error('blob')), 'image/jpeg', 0.82);
+      } catch (e) { reject(e); }
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('img')); };
+    img.src = url;
+  });
+}
+async function pickPhoto(input) {
+  const f = input.files && input.files[0]; if (!f) return;
+  try { pendingPhoto = await shrinkPhoto(f); } catch (e) { pendingPhoto = f; }
+  const box = document.getElementById('photo-prev');
+  if (box) { try { box.innerHTML = `<img src="${URL.createObjectURL(pendingPhoto)}" alt="">`; } catch (e) { box.textContent = '✓'; } }
+}
+async function uploadPhoto(blob) {
+  if (!blob) return { url: '' };
+  const path = `${EVENT_ID}/nye-${Date.now()}-${Math.random().toString(16).slice(2, 6)}.jpg`;
+  const { error } = await sb.storage.from('player-photos').upload(path, blob, { upsert: true, contentType: 'image/jpeg' });
+  if (error) { console.error('[NYE] photo upload failed', JSON.stringify(error)); return { url: '', error }; }
+  return { url: sb.storage.from('player-photos').getPublicUrl(path).data.publicUrl };
+}
+function photoPicker(currentUrl, name) {
+  return `<div class="center"><label class="photo-pick" for="photo-file"><div class="circle" id="photo-prev">${currentUrl ? `<img src="${esc(currentUrl)}" alt="">` : '📷'}</div>${currentUrl ? 'Change photo' : 'Add a photo'}</label>
+    <input type="file" id="photo-file" accept="image/*" style="display:none" onchange="pickPhoto(this)"></div>`;
+}
+let idMode = 'photo'; // 'photo' or 'describe': either a photo or a short outfit description, never both
+function identityBlock(photoUrl, look, name) {
+  look = look || {};
+  const hasLook = ['hair', 'top', 'bottom'].some(k => look[k] && String(look[k]).trim());
+  idMode = (hasLook && !photoUrl) ? 'describe' : 'photo';
+  return `<h2 style="margin-top:14px">How will people recognize you?</h2>
+    <div id="id-photo" style="display:${idMode === 'photo' ? 'block' : 'none'}">${photoPicker(photoUrl, name)}
+      <button class="btn alt small" type="button" onclick="setIdMode('describe')">Describe myself instead</button></div>
+    <div id="id-describe" style="display:${idMode === 'describe' ? 'block' : 'none'}">
+      <p>No selfie needed. Tell people what to look for.</p>
+      <div id="fig-prev" style="display:flex;justify-content:center;margin:12px 0 4px">${figureSVG(look, 150)}</div>
+      <div class="fld">Hair</div><input type="text" id="hair" maxlength="40" placeholder="e.g. long dark curls" oninput="updateFig()" autocomplete="off" value="${esc(look.hair || '')}">
+      <div class="fld">Top</div><input type="text" id="top" maxlength="40" placeholder="e.g. red sweater" oninput="updateFig()" autocomplete="off" value="${esc(look.top || '')}">
+      <div class="fld">Bottom</div><input type="text" id="bottom" maxlength="40" placeholder="e.g. black jeans" oninput="updateFig()" autocomplete="off" value="${esc(look.bottom || '')}">
+      <button class="btn alt small" type="button" onclick="setIdMode('photo')">Use a photo instead</button></div>`;
+}
+function setIdMode(mode) {
+  idMode = mode;
+  const ph = document.getElementById('id-photo'), de = document.getElementById('id-describe');
+  if (ph) ph.style.display = mode === 'photo' ? 'block' : 'none';
+  if (de) de.style.display = mode === 'describe' ? 'block' : 'none';
+  if (mode === 'describe') { pendingPhoto = null; const box = document.getElementById('photo-prev'); if (box) box.textContent = '📷'; }
+}
+function idError(hasPhoto) { // everyone needs a photo OR all three outfit details
+  if (idMode === 'describe') { const l = readLook(); return (l.hair && l.top && l.bottom) ? '' : 'Fill in hair, top and bottom so people can find you'; }
+  return (pendingPhoto || hasPhoto) ? '' : 'Add a photo, or tap "Describe myself instead"';
+}
+function readLook() { if (idMode !== 'describe') return cleanLook({}); const g = id => (document.getElementById(id) || {}).value; return cleanLook({ hair: g('hair'), top: g('top'), bottom: g('bottom') }); }
+
+// ═══════════ JOIN ═══════════
+function showJoin(banner) {
+  stop(); pendingPhoto = null;
+  $app.innerHTML = `${topbar()}
+    ${banner ? `<div class="banner">${esc(banner)}</div>` : ''}
+    <h1>Happy New Year's Eve 🎆</h1>
+    <p>Meet people, answer a question, then guess what they picked. We keep two boards: who met the most people, and who guessed the most right.</p>
+    <div class="card" style="margin-top:20px">
+      <div class="tag">Join anytime</div>
+      <h2>What's your name?</h2>
+      <input type="text" id="name" maxlength="24" placeholder="First name" autocomplete="off">
+      <h2 style="margin-top:6px">Last 4 digits of your phone</h2>
+      <p>Just the last 4. It's your meeting code, and with your name it gets you back in if your phone reloads. Your full number is only asked if you and someone both like each other.</p>
+      <input type="text" id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="1234" autocomplete="off">
+      ${identityBlock('', null, '')}
+      <button class="btn" id="joinbtn" onclick="doJoin()">Let's go</button>
+    </div>
+    <div class="link" onclick="showAdminLogin()">Host view</div>`;
+}
+
+async function doJoin() {
+  const name = document.getElementById('name').value.trim().slice(0, 24);
+  const pin = String(document.getElementById('pin').value || '').replace(/\D/g, '');
+  if (!name) return toast('Type your name first', 'error');
+  if (pin.length !== 4) return toast('Enter the last 4 digits of your phone', 'error');
+  const btn = document.getElementById('joinbtn'); btn.disabled = true; btn.textContent = 'Joining…';
+  const all = await fetchPlayers();
+  if (all.error) { btn.disabled = false; btn.textContent = "Let's go"; return toast(all.error.message || 'Cannot reach database', 'error'); }
+  const same = all.data.filter(r => String(r.name || '').trim().toLowerCase() === name.toLowerCase());
+  const mine = same.find(r => r.answers.pin === pin);
+  if (mine) { btn.disabled = false; btn.textContent = "Let's go"; await enterAs(mine.id); toast('Welcome back, ' + mine.name + '!', 'ok'); return; }
+  if (same.length) { btn.disabled = false; btn.textContent = "Let's go"; return toast('Someone is already "' + name + '". Wrong 4 digits? Or add an initial to your name, like "' + name + ' K".', 'error'); }
+  const idErr = idError(false); if (idErr) { btn.disabled = false; btn.textContent = "Let's go"; return toast(idErr, 'error'); } // new players only; returning ones just log in
+  let code = all.data.some(r => r.answers.code === pin) ? null : pin; // code = their last 4 unless taken
+  for (let i = 0; i < 60 && !code; i++) { const c = genCode(Math.random); if (!all.data.some(r => r.answers.code === c)) code = c; }
+  const look = readLook();
+  let photo_url = '';
+  if (idMode === 'photo' && pendingPhoto) {
+    btn.textContent = 'Uploading photo…';
+    const up = await uploadPhoto(pendingPhoto);
+    photo_url = up.url;
+    if (up.error || !up.url) { btn.disabled = false; btn.textContent = "Let's go"; return toast("Photo didn't upload. Try again, or tap \"Describe myself instead\".", 'error'); }
+  }
+  const answers = { game: TAG, code, pin, look, meets: {} };
+  const { data, error } = await sb.from('players')
+    .insert({ event_id: EVENT_ID, name, photo_url, answers, points: 0 }).select('id').single();
+  if (error) {
+    console.error('[NYE] join failed', JSON.stringify(error));
+    btn.disabled = false; btn.textContent = "Let's go";
+    return toast(error.message || 'Could not join', 'error');
+  }
+  me = { id: data.id, name, code, answers, photo_url };
+  pendingPhoto = null;
+  lsSet('ota_nye_me', me.id);
+  showHome();
+  if (code !== pin) toast('Someone has the same last 4 digits, so your code is ' + code, 'ok');
+}
+async function enterAs(id) {
+  const { data, error } = await fetchRow(id);
+  if (error || !data || !isNye(data.answers)) return toast('Could not find that player', 'error');
+  me = { id: data.id, name: data.name, code: data.answers.code, answers: data.answers, photo_url: data.photo_url || '' };
+  if (!me.answers.meets) me.answers.meets = {};
+  lsSet('ota_nye_me', me.id);
+  const open = Object.entries(me.answers.meets).find(([, m]) => !m.done);
+  open ? continueMeet(open[0]) : showHome();
+}
+
+async function resume() {
+  const id = lsGet('ota_nye_me');
+  if (!id) return showJoin();
+  const { data, error } = await fetchRow(id);
+  if (error || !data || !isNye(data.answers)) { lsDel('ota_nye_me'); return showJoin(); }
+  me = { id: data.id, name: data.name, code: data.answers.code, answers: data.answers, photo_url: data.photo_url || '' };
+  if (!me.answers.meets) me.answers.meets = {};
+  const open = Object.entries(me.answers.meets).find(([, m]) => !m.done);
+  open ? continueMeet(open[0]) : showHome();
+}
+
+// ═══════════ HOME ═══════════
+// ═══════════ TAGS (anonymous, positive, revealed at midnight) ═══════════
+const TAG_LIST = ['GreatListener', 'MadeMeLaugh', 'Talkative', 'Nicest', 'GoodStoryteller', 'GreatEnergy', 'EasyToTalkTo', 'GreatStyle', 'ThoughtfulQuestions', 'Ambitious'];
+let forceTags = new URLSearchParams(location.search).has('reveal'); // rehearsal: show tags now
+function tagsOpen() { return forceTags || new Date() >= new Date(2027, 0, 1, 0, 0, 0); }
+const AWARDS = [
+  { title: 'Most talkative', tags: ['Talkative', 'GoodStoryteller', 'EasyToTalkTo'] },
+  { title: 'Nicest', tags: ['Nicest', 'GreatListener', 'ThoughtfulQuestions'] },
+  { title: 'Life of the party', tags: ['MadeMeLaugh', 'GreatEnergy', 'GreatStyle', 'Ambitious'] }
+];
+function awardsOpen() { return forceTags || new Date() >= new Date(2027, 0, 1, 0, 30, 0); }
+function awardsOf(data) { // one winner per award: most tags in that award's group, then most people met, then name
+  const got = {};
+  data.forEach(r => Object.values((r.answers && r.answers.meets) || {}).forEach(m => {
+    if (m && m.pid && Array.isArray(m.tags)) m.tags.forEach(t => { if (TAG_LIST.includes(t)) (got[m.pid] = got[m.pid] || []).push(t); });
+  }));
+  return AWARDS.map(a => {
+    const rows = data.map(r => ({ r, sc: (got[r.id] || []).filter(t => a.tags.includes(t)).length, met: metOf(r.answers) })).filter(x => x.sc > 0)
+      .sort((x, y) => y.sc - x.sc || y.met - x.met || String(x.r.name).localeCompare(String(y.r.name)));
+    return { title: a.title, winner: rows.length ? rows[0].r : null };
+  });
+}
+function awardsCards(data, big) { // three separate cards, one winner each
+  const open = awardsOpen();
+  return (open ? awardsOf(data) : AWARDS.map(a => ({ title: a.title, winner: undefined }))).map(a => `<div class="card" style="margin-top:14px"><div class="tag">${esc(a.title)}</div>`
+    + (!open ? '<p>Appears at 12:30 AM.</p>' : a.winner ? `<div class="row">${avatar(a.winner.photo_url, a.winner.name, big ? 44 : 36)}<div class="rname">${esc(a.winner.name)}</div></div>` : '<p>No votes yet.</p>') + '</div>').join('');
+}
+function voteBox(code) { // who sees your name + the 10 hashtags
+  const m = me.answers.meets[code], anon = !!m.anon;
+  return `<p>Pick up to 3 for ${esc(m.name)}. They see their votes at midnight.</p>
+    <div class="chips" id="anonrow"><button class="chip ${anon ? '' : 'on'}" data-anon="0" onclick="setAnon('${code}', false)">Show my name</button><button class="chip ${anon ? 'on' : ''}" data-anon="1" onclick="setAnon('${code}', true)">Stay anonymous</button></div>
+    <div class="chips">${tagChips(code)}</div>`;
+}
+function setAnon(code, val) {
+  const m = me.answers.meets[code]; if (!m) return;
+  m.anon = !!val; persist();
+  document.querySelectorAll('#anonrow .chip').forEach(b => b.classList.toggle('on', (b.dataset.anon === '1') === !!val));
+}
+function tagChips(code) {
+  const m = me.answers.meets[code], on = m.tags || [];
+  return TAG_LIST.map(t => `<button class="chip ${on.includes(t) ? 'on' : ''}" data-tag="${t}" onclick="toggleTag('${code}','${t}')">#${t}</button>`).join('');
+}
+function toggleTag(code, t) {
+  const m = me.answers.meets[code]; if (!m || !TAG_LIST.includes(t)) return;
+  m.tags = m.tags || [];
+  const i = m.tags.indexOf(t);
+  if (i >= 0) m.tags.splice(i, 1); else if (m.tags.length >= 3) return toast('Up to 3 votes', 'error'); else m.tags.push(t);
+  persist();
+  document.querySelectorAll('.chip[data-tag]').forEach(b => b.classList.toggle('on', m.tags.includes(b.dataset.tag)));
+}
+async function loadMyTags() {
+  const box = document.getElementById('tagbox'); if (!box) return;
+  if (!tagsOpen()) { box.innerHTML = '<p>Votes from the people you met appear here at midnight.</p>'; return; }
+  const { data, error } = await fetchPlayers();
+  if (error) return;
+  const count = {}, who = {};
+  data.forEach(r => Object.values((r.answers && r.answers.meets) || {}).forEach(m => {
+    if (m && m.pid === me.id && Array.isArray(m.tags)) m.tags.forEach(t => { if (TAG_LIST.includes(t)) { count[t] = (count[t] || 0) + 1; (who[t] = who[t] || []).push(m.anon ? null : r.name); } });
+  }));
+  const el = document.getElementById('tagbox'); if (!el) return; box.dataset.shown = '1';
+  const rows = Object.entries(count).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const from = t => { const named = who[t].filter(Boolean).sort((x, y) => x.localeCompare(y)), anon = who[t].length - named.length; return [...named.map(esc), ...(anon ? [anon + ' anonymous'] : [])].join(', '); };
+  el.innerHTML = rows.length ? rows.map(([t, n]) => `<div style="margin-top:10px"><span class="chip on" style="cursor:default">#${t}${n > 1 ? ' ×' + n : ''}</span><div class="pill" style="margin-top:4px">from ${from(t)}</div></div>`).join('') : '<p>No votes this time. Come to the next one.</p>';
+}
+function notifyBar(msg, key, go) {
+  let bar = document.getElementById('nbar');
+  if (bar) bar.remove();
+  bar = document.createElement('div'); bar.id = 'nbar';
+  bar.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:99;padding:14px 16px;border-radius:14px;background:#f5c451;color:#14172a;font-weight:800;box-shadow:0 8px 30px rgba(0,0,0,.45);display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer';
+  bar.innerHTML = `<span>${esc(msg)}</span><span id="nbar-x" style="font-size:20px;padding:0 6px">×</span>`;
+  bar.onclick = e => { lsSet(key, '1'); bar.remove(); if (e.target.id !== 'nbar-x') go(); };
+  document.body.appendChild(bar);
+}
+function checkMilestones() {
+  if (!me) return;
+  if (awardsOpen() && !lsGet('ota_nye_awards_seen')) notifyBar('Awards are up. Tap to see them.', 'ota_nye_awards_seen', showBoard);
+  else if (tagsOpen() && !awardsOpen() && !lsGet('ota_nye_tags_seen')) notifyBar('Your votes are in. Tap to see them.', 'ota_nye_tags_seen', showHome);
+}
+function showVote(code) { // leave anonymous positive tags for someone you met
+  stop();
+  const m = me.answers.meets[code]; if (!m) return showHome();
+  $app.innerHTML = `${topbar()}
+    ${personCard(m)}
+    <div class="card" style="margin-top:16px"><div class="tag">Vote</div>${voteBox(code)}</div>
+    <button class="btn" onclick="showHome()">Done</button>`;
+}
+function midnightText() {
+  const ms = new Date(2027, 0, 1, 0, 0, 0) - new Date();
+  if (ms <= 0) return '🎉 Happy 2027!';
+  const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000), s = Math.floor(ms % 60000 / 1000);
+  return `⏳ ${h}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s to 2027`;
+}
+function showHome() {
+  stop();
+  const meets = Object.entries(me.answers.meets);
+  const list = meets.length ? meets.slice().reverse().map(([c, m]) => {
+    const outcome = !m.done ? 'In progress' : m.result === 'right' ? 'Guessed right' : m.result === 'wrong' ? 'Guessed wrong' : "Didn't finish";
+    let act = '';
+    if (!m.done) act = `<button class="btn alt small" style="width:auto;margin:0;padding:8px 14px" onclick="continueMeet('${c}')">Resume</button>`;
+    else if (m.mutual) act = `<span class="pill">${m.mutualKind === 'friend' ? 'Friends' : 'Matched'}</span><button class="btn alt small" style="width:auto;margin:0;padding:8px 12px" onclick="showReveal('${c}')">${m.theirDone ? 'Contact' : !m.sharedDone ? 'Share contact' : 'Waiting for contact'}</button>`;
+    else if (m.like === true) act = `<span class="pill">${m.kind === 'friend' ? 'Friended' : 'Liked'}, waiting for them</span>`;
+    else if (m.like === false) act = `<span class="pill">Passed</span><button class="btn alt small" style="width:auto;margin:0;padding:8px 12px" onclick="undoPass('${c}', 'home')">Undo</button>`;
+    else if (m.result === 'void') act = '';
+    else act = `<button class="btn alt small" style="width:auto;margin:0;padding:8px 12px" onclick="setLike('${c}', true, 'home', 'like')">Like</button><button class="btn alt small" style="width:auto;margin:0;padding:8px 12px" onclick="setLike('${c}', true, 'home', 'friend')">Friend</button>`;
+    const vote = (m.done && (m.result === 'right' || m.result === 'wrong')) ? `<button class="btn alt small" style="width:auto;margin:0;padding:8px 12px" onclick="showVote('${c}')">${(m.tags || []).length ? 'Voted' : 'Vote'}</button>` : '';
+    const acts = `<span class="pill" style="color:inherit;opacity:.85">${outcome}</span>` + act + vote;
+    return `<div class="row" style="flex-wrap:wrap">${avatar(m.photo, m.name, 34)}<div class="rname">${esc(m.name)}</div><div style="flex-basis:100%;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">${acts}</div></div>`;
+  }).join('') : `<p>No one yet. Go find someone interesting.</p>`;
+  $app.innerHTML = `${topbar()}
+    <div class="count" id="clock">${midnightText()}</div>
+    <div class="card center">
+      <div style="display:flex;justify-content:center;margin-bottom:10px">${(!me.photo_url && hasLook(me.answers.look)) ? figureSVG(me.answers.look, 120) : avatar(me.photo_url, me.name, 72)}</div>
+      <div class="tag">Your code</div>
+      <div class="bigcode">${esc(me.code)}</div>
+      <p>Hi ${esc(me.name)}. Show this to the person you're meeting, and type in theirs.</p>
+    </div>
+    <button class="btn" onclick="showMeet()">Meet someone</button>
+    <button class="btn alt" onclick="showBoard()">Leaderboard</button>
+    <div class="card" style="margin-top:18px"><div class="tag">Your meetings</div>${list}</div>
+    <div class="card" style="margin-top:18px"><div class="tag">Your votes</div><div id="tagbox"><p>Votes from the people you met appear here at midnight.</p></div></div>
+    <div class="link" onclick="showProfile()">Edit my photo and outfit</div>`;
+  loadMyTags();
+  tickT = setInterval(() => { const c = document.getElementById('clock'); if (c) c.textContent = midnightText(); const tb = document.getElementById('tagbox'); if (tb && !tb.dataset.shown && tagsOpen()) loadMyTags(); }, 1000);
+  pollT = setInterval(async () => {
+    for (const [c, m] of Object.entries(me.answers.meets)) {
+      if (m.done && m.like === true && !m.theirDone) {
+        const r = await checkMutual(c);
+        if (r) { toast(r === 'mutual' ? (m.mutualKind === 'friend' ? '🤝 You and ' + m.name + ' are friends!' : '❤️ Match with ' + m.name + '!') : '📱 ' + m.name + ' shared their contact', 'ok'); return showHome(); }
+      }
+    }
+  }, 4000);
+}
+
+// ═══════════ PROFILE (edit photo + outfit) ═══════════
+function showProfile() {
+  stop(); pendingPhoto = null;
+  $app.innerHTML = `${topbar()}
+    <h2>Your photo and outfit</h2>
+    <div class="card">${identityBlock(me.photo_url, me.answers.look, me.name)}
+      <button class="btn" id="savebtn" onclick="saveProfile()">Save</button>
+      <button class="btn alt" onclick="showHome()">Back</button></div>`;
+}
+async function saveProfile() {
+  const idErr = idError(!!me.photo_url); if (idErr) return toast(idErr, 'error');
+  const btn = document.getElementById('savebtn'); btn.disabled = true; btn.textContent = 'Saving…';
+  let url = me.photo_url || '';
+  if (idMode === 'describe') url = ''; // describing instead of a photo: drop any photo
+  else if (pendingPhoto) {
+    const up = await uploadPhoto(pendingPhoto);
+    if (up.url) url = up.url; else { btn.disabled = false; btn.textContent = 'Save'; return toast("Photo didn't upload. Try again, or describe yourself instead.", 'error'); }
+  }
+  me.answers.look = readLook(); me.photo_url = url; pendingPhoto = null;
+  const snapshot = JSON.parse(JSON.stringify(me.answers)), pts = scoreOf(snapshot);
+  saveChain = saveChain.then(async () => {
+    const { error } = await sb.from('players').update({ photo_url: url, answers: snapshot, points: pts }).eq('id', me.id);
+    if (error) toast('Save failed: ' + (error.message || 'check connection'), 'error');
+  });
+  await saveChain;
+  toast('Saved', 'ok'); showHome();
+}
+
+// ═══════════ MEET ═══════════
+function showMeet() {
+  stop();
+  $app.innerHTML = `${topbar()}
+    <h2>Enter their code</h2>
+    <p>Ask them for their code: it's on their home screen. They must enter yours too, so you both play.</p>
+    <div class="card" style="margin-top:16px">
+      <input type="text" id="pcode" class="code" maxlength="4" placeholder="••••" autocomplete="off" autocapitalize="characters">
+      <button class="btn" id="gobtn" onclick="startMeet()">Start</button>
+      <button class="btn alt" onclick="showHome()">Back</button>
+    </div>
+    <p class="center">Your code: <b style="color:var(--gold);letter-spacing:.15em">${esc(me.code)}</b></p>`;
+  setTimeout(() => { const i = document.getElementById('pcode'); if (i) i.focus(); }, 50);
+}
+
+async function startMeet() {
+  const code = normCode(document.getElementById('pcode').value);
+  if (code.length !== 4) return toast('Codes are 4 characters', 'error');
+  if (code === me.code) return toast("That's your own code", 'error');
+  const existing = me.answers.meets[code];
+  if (existing && !existing.done) return continueMeet(code);
+  if (existing && existing.done) return toast("You've already played " + existing.name, 'error');
+  const btn = document.getElementById('gobtn'); btn.disabled = true; btn.textContent = 'Looking…';
+  const all = await fetchPlayers();
+  btn.disabled = false; btn.textContent = 'Start';
+  if (all.error) return toast(all.error.message || 'Cannot reach database', 'error');
+  const p = all.data.find(r => r.answers.code === code);
+  if (!p) return toast('No one has that code. Check the letters.', 'error');
+  me.answers.meets[code] = { pid: p.id, name: p.name, photo: p.photo_url || '', look: p.answers.look || null, qi: qIndex(me.id, p.id, QUESTIONS.length), pick: null, pickAt: null, guess: null, result: null, done: false };
+  persist();
+  continueMeet(code);
+}
+
+function continueMeet(code) {
+  const m = me.answers.meets[code];
+  if (!m) return showHome();
+  if (m.done) return showReveal(code);
+  if (m.pick === null) return showPick(code);
+  if (m.guess === null) return showTalk(code);
+  return showWaitReveal(code);
+}
+
+// ═══════════ PICK ═══════════
+function showPick(code) {
+  stop();
+  const m = me.answers.meets[code], q = QUESTIONS[m.qi];
+  $app.innerHTML = `${topbar()}
+    ${personCard(m)}
+    <div class="tag">Meeting ${esc(m.name)}</div>
+    <h2>${esc(q.q)}</h2>
+    <p>Pick YOUR answer in secret. ${esc(m.name)} is picking theirs right now.</p>
+    ${q.opts.map((o, i) => `<button class="opt" onclick="lockPick('${code}',${i})">${esc(o)}</button>`).join('')}
+    <button class="btn alt small" style="margin-top:22px" onclick="cancelMeet('${code}')">Cancel meeting</button>`;
+}
+function lockPick(code, i) {
+  const m = me.answers.meets[code];
+  if (m.pick !== null) return;
+  m.pick = i; m.pickAt = Date.now();
+  persist();
+  showTalk(code);
+}
+function cancelMeet(code) {
+  delete me.answers.meets[code];
+  persist(); showHome();
+}
+
+// ═══════════ TALK ═══════════
+function showTalk(code) {
+  stop();
+  const m = me.answers.meets[code], q = QUESTIONS[m.qi];
+  $app.innerHTML = `${topbar()}
+    ${personCard(m)}
+    <div class="tag">Locked in</div>
+    <h2>Now talk to ${esc(m.name)}</h2>
+    <p>Question: <b style="color:var(--text)">${esc(q.q)}</b><br>Figure out what they picked. Your answer: <b style="color:var(--gold)">${esc(q.opts[m.pick])}</b></p>
+    <div class="card center" style="margin-top:14px"><div class="small-q">Time to talk</div><div class="bigcode" id="timer" style="font-size:46px;letter-spacing:.06em;padding-left:0">--:--</div><p>Your guess unlocks when the timer ends.</p></div>
+    <div class="status" id="pstatus">Checking whether ${esc(m.name)} has joined the meeting…</div>
+    <button class="btn" id="guessbtn" disabled onclick="showGuess('${code}')">Make my guess</button>
+    <p class="center" style="margin-top:10px">Not seeing ${esc(m.name)} in? Tell them to tap <b>Meet someone</b> and enter <b style="color:var(--gold)">${esc(me.code)}</b>.</p>
+    <button class="btn alt small" style="margin-top:22px" onclick="cancelMeet('${code}')">Cancel meeting</button>`;
+  const tick = () => {
+    const left = Math.ceil((m.pickAt + GUESS_WAIT_MS - Date.now()) / 1000);
+    const b = document.getElementById('guessbtn'); if (!b) return;
+    const t = document.getElementById('timer');
+    if (left > 0) { if (t) t.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'); b.disabled = true; b.textContent = 'Guess unlocks when the timer ends'; }
+    else { if (t) t.textContent = "Time's up!"; b.disabled = false; b.textContent = 'Make my guess'; }
+  };
+  tick(); tickT = setInterval(tick, 500);
+  const poll = async () => {
+    const { data } = await fetchRow(m.pid);
+    const el = document.getElementById('pstatus'); if (!el) return;
+    const theirs = data && data.answers && data.answers.meets && data.answers.meets[me.code];
+    if (theirs && theirs.pick !== null && theirs.pick !== undefined) { el.className = 'status ok'; el.textContent = `✓ ${m.name} is in and locked their answer`; }
+    else if (theirs) { el.className = 'status'; el.textContent = `${m.name} joined — waiting for them to pick`; }
+    else { el.className = 'status'; el.textContent = `Waiting for ${m.name} to enter your code…`; }
+  };
+  poll(); pollT = setInterval(poll, 3000);
+}
+
+// ═══════════ GUESS ═══════════
+function showGuess(code) {
+  stop();
+  const m = me.answers.meets[code], q = QUESTIONS[m.qi];
+  $app.innerHTML = `${topbar()}
+    <div class="tag">Your guess</div>
+    <h2>What did ${esc(m.name)} pick?</h2>
+    <p>${esc(q.q)}</p>
+    ${q.opts.map((o, i) => `<button class="opt" onclick="lockGuess('${code}',${i})">${esc(o)}</button>`).join('')}`;
+}
+function lockGuess(code, i) {
+  const m = me.answers.meets[code];
+  if (m.guess !== null) return;
+  m.guess = i;
+  persist();
+  showWaitReveal(code);
+}
+
+// ═══════════ WAIT + REVEAL ═══════════
+function showWaitReveal(code) {
+  stop();
+  const m = me.answers.meets[code];
+  $app.innerHTML = `${topbar()}
+    <div class="big">🥁</div>
+    <h2 class="center">Guess locked</h2>
+    <p class="center" id="wmsg">Checking ${esc(m.name)}'s answer…</p>
+    <button class="btn alt small" style="margin-top:26px" onclick="voidMeet('${code}')">${esc(m.name)} never locked in — skip</button>`;
+  const check = async () => {
+    const { data, error } = await fetchRow(m.pid);
+    if (error || !data) return;
+    const theirs = data.answers && data.answers.meets && data.answers.meets[me.code];
+    const res = judge(m.guess, theirs ? theirs.pick : null);
+    if (res === null) { const w = document.getElementById('wmsg'); if (w) w.textContent = `Waiting for ${m.name} to lock in their answer…`; return; }
+    stop();
+    m.partnerPick = theirs.pick; m.result = res; m.done = true;
+    persist();
+    showReveal(code);
+  };
+  check(); pollT = setInterval(check, 2500);
+}
+function voidMeet(code) {
+  const m = me.answers.meets[code];
+  m.result = 'void'; m.done = true; persist(); showHome();
+}
+function showReveal(code) {
+  stop();
+  const m = me.answers.meets[code], q = QUESTIONS[m.qi];
+  if (m.result === 'void') return showHome();
+  const right = m.result === 'right';
+  $app.innerHTML = `${topbar()}
+    ${personCard(m)}
+    <div class="big">${right ? '🎯' : '😅'}</div>
+    <h2 class="center">${right ? 'Nailed it! +1' : 'Not this time'}</h2>
+    <p class="center">${esc(m.name)} picked:</p>
+    <button class="opt ${right ? 'right' : 'wrong'}" style="cursor:default">${esc(q.opts[m.partnerPick])}</button>
+    ${right ? '' : `<p class="center" style="margin-top:10px">You guessed: ${esc(q.opts[m.guess])}</p>`}
+    <div class="card" style="margin-top:16px"><div class="tag">Vote (optional)</div>${voteBox(code)}</div>
+    <div class="card" style="margin-top:16px"><div class="tag">Stay in touch?</div>${likeUI(code, 'reveal')}</div>
+    <button class="btn" onclick="showMeet()">Meet someone else</button>
+    <button class="btn alt" onclick="showBoard()">Leaderboard</button>
+    <button class="btn alt" onclick="showHome()">Home</button>`;
+  if (m.like === true && !m.theirDone) pollT = setInterval(async () => {
+    const g = id => (document.getElementById(id) || {}).value, ph = g('c-phone'), ig = g('c-ig');
+    if (await checkMutual(code)) { showReveal(code); const set = (id, v) => { const e = document.getElementById(id); if (e && v) e.value = v; }; set('c-phone', ph); set('c-ig', ig); }
+  }, 3000);
+}
+
+// ═══════════ MUTUAL LIKE (both must tap like; a pass is never revealed) ═══════════
+function likeUI(code, from) {
+  const m = me.answers.meets[code];
+  if (m.mutual) {
+    const digits = String(m.theirPhone || '').replace(/\D/g, '');
+    let theirs = `<div class="status">Waiting for ${esc(m.name)} to add theirs. It will show up here.</div>`;
+    if (m.theirDone) {
+      theirs = (m.theirPhone ? `<div class="status ok" style="font-size:16px">📱 ${esc(fmtPhone(m.theirPhone))} · <a style="color:inherit" href="tel:${digits}">Call</a> · <a style="color:inherit" href="sms:${digits}">Text</a></div>` : '')
+        + (m.theirIg ? `<div class="status ok" style="font-size:16px">📸 <a style="color:inherit" target="_blank" rel="noopener" href="https://instagram.com/${esc(m.theirIg)}">@${esc(m.theirIg)}</a></div>` : '')
+        || `<div class="status">${esc(m.name)} didn't add contact info. Say hi in person.</div>`;
+    }
+    const mine = !m.sharedDone ? contactForm(code)
+      : (m.sharedPhone || m.sharedIg) ? `<p>You shared your contact info with ${esc(m.name)}.</p>` : `<p>You chose not to share yours.</p>`;
+    const fr = m.mutualKind === 'friend';
+    return `<h2>${fr ? "🤝 You're friends!" : "❤️ It's a match!"}</h2>${theirs}<div style="margin-top:14px">${mine}</div>`;
+  }
+  if (m.like === true) return `<p>${m.kind === 'friend' ? '🤝 Sent. If' : '❤️ Sent. If'} ${esc(m.name)} picks you back, you'll both see it here.</p>`;
+  if (m.like === false) return `<p>Passed. ${esc(m.name)} won't know.</p><div class="link" onclick="undoPass('${code}', '${from}')">Undo</div>`;
+  return `<p>How did it go with ${esc(m.name)}? It only shows if you both pick one.</p>
+    <button class="btn" onclick="setLike('${code}', true, '${from}', 'like')">Like</button>
+    <button class="btn" onclick="setLike('${code}', true, '${from}', 'friend')">Friend</button>
+    <button class="btn alt" onclick="setLike('${code}', false, '${from}')">Pass</button>`;
+}
+function contactForm(code) {
+  const m = me.answers.meets[code], a = me.answers;
+  return `<p>Add how ${esc(m.name)} can reach you: a number, Instagram, or both. Optional. Only they see it.</p>
+    <div class="fld">Phone number</div><input type="text" id="c-phone" inputmode="tel" maxlength="16" placeholder="(917) 555-0100" autocomplete="tel" value="${esc(a.phone ? fmtPhone(a.phone) : '')}">
+    <div class="fld">Instagram</div><input type="text" id="c-ig" maxlength="40" placeholder="@yourhandle" autocomplete="off" autocapitalize="off" value="${esc(a.ig || '')}">
+    <button class="btn" onclick="shareContact('${code}')">Share with ${esc(m.name)}</button>
+    <div class="link" onclick="skipContact('${code}')">Skip. I'll say hi in person.</div>`;
+}
+async function shareContact(code) {
+  const m = me.answers.meets[code]; if (!m || m.sharedDone) return;
+  const rawP = (document.getElementById('c-phone') || {}).value || '', rawI = (document.getElementById('c-ig') || {}).value || '';
+  const phone = rawP.trim() ? normPhone(rawP) : '', ig = rawI.trim() ? normIg(rawI) : '';
+  if (rawP.trim() && phone.length !== 10) return toast('That phone number needs 10 digits', 'error');
+  if (rawI.trim() && !ig) return toast("That Instagram handle doesn't look right", 'error');
+  if (!phone && !ig) return toast('Add a number or Instagram, or tap Skip', 'error');
+  me.answers.phone = phone; me.answers.ig = ig; // remembered to prefill the next match
+  m.sharedPhone = phone; m.sharedIg = ig; m.sharedDone = true;
+  persist();
+  await checkMutual(code);
+  showReveal(code);
+}
+function skipContact(code) {
+  const m = me.answers.meets[code]; if (!m || m.sharedDone) return;
+  m.sharedPhone = ''; m.sharedIg = ''; m.sharedDone = true;
+  persist(); showReveal(code);
+}
+function undoPass(code, from) { // only a Pass can be taken back. Like and Friend are final.
+  const m = me.answers.meets[code]; if (!m || m.like !== false) return;
+  m.like = null; m.kind = null; m.mutual = false; m.mutualKind = null;
+  persist(); toast('Undone. Pick again.', 'ok');
+  from === 'home' ? showHome() : showReveal(code);
+}
+async function setLike(code, val, from, kind) {
+  const m = me.answers.meets[code];
+  if (!m || m.like !== null && m.like !== undefined) return;
+  m.like = val; m.kind = val ? (kind === 'friend' ? 'friend' : 'like') : null; m.mutual = false;
+  persist();
+  if (val) await checkMutual(code);
+  from === 'home' ? showHome() : showReveal(code);
+}
+async function checkMutual(code) {
+  const m = me.answers.meets[code];
+  if (!m || m.like !== true) return false;
+  const { data } = await fetchRow(m.pid);
+  const theirs = data && data.answers && data.answers.meets && data.answers.meets[me.code];
+  if (!theirs || theirs.like !== true) return false;
+  let changed = false, dirty = false;
+  if (!m.mutual) { m.mutual = true; m.mutualKind = (m.kind === 'like' && (theirs.kind || 'like') === 'like') ? 'like' : 'friend'; changed = 'mutual'; dirty = true; }
+  // a match is mutual consent: whatever they chose to share shows up, whether or not I share mine
+  if (!m.theirDone && theirs.sharedDone) { m.theirPhone = theirs.sharedPhone || ''; m.theirIg = theirs.sharedIg || ''; m.theirDone = true; changed = changed || 'phone'; dirty = true; }
+  if (dirty) persist();
+  return changed;
+}
+// ═══════════ LEADERBOARD ═══════════
+function boardList(rows, key, tie, myId, big) { // top 5 only; your own spot is added underneath if you're outside it
+  if (!rows.length) return '<p>No players yet.</p>';
+  const sorted = rows.slice().sort((a, b) => b[key] - a[key] || b[tie] - a[tie] || a.name.localeCompare(b.name));
+  const rankOf = r => 1 + sorted.filter(x => x[key] > r[key] || (x[key] === r[key] && x[tie] > r[tie])).length;
+  const line = r => `<div class="row ${r.id === myId ? 'me' : ''}"><div class="rank">${rankOf(r)}</div>${avatar(r.photo, r.name, big ? 40 : 32)}<div class="rname">${esc(r.name)}</div><div class="rpts">${r[key]}</div></div>`;
+  const top = sorted.slice(0, 5), mine = sorted.find(r => r.id === myId);
+  return top.map(line).join('') + (mine && !top.includes(mine) ? `<div class="tag" style="margin-top:10px">You</div>${line(mine)}` : '');
+}
+function boardRows(data, myId, big) {
+  const rows = data.map(r => ({ id: r.id, name: r.name, photo: r.photo_url, met: metOf(r.answers), right: scoreOf(r.answers) }));
+  if (!rows.length) return '<p>No players yet.</p>';
+  return `<div class="tag">People met</div>${boardList(rows, 'met', 'right', myId, big)}
+    <div class="tag" style="margin-top:18px">Correct guesses</div>${boardList(rows, 'right', 'met', myId, big)}`;
+}
+function showBoard() {
+  stop();
+  $app.innerHTML = `${topbar()}
+    <h2>Leaderboards and awards</h2>
+    <div class="card" id="board"><p>Loading…</p></div>
+    <div id="awards"></div>
+    <button class="btn alt" onclick="showHome()">Back</button>`;
+  const load = async () => {
+    const { data, error } = await fetchPlayers();
+    const el = document.getElementById('board'); if (!el) return;
+    el.innerHTML = error ? `<p>${esc(error.message)}</p>` : boardRows(data, me && me.id);
+    const aw = document.getElementById('awards'); if (aw && !error) aw.innerHTML = awardsCards(data);
+  };
+  load(); pollT = setInterval(load, 3000);
+}
+
+// ═══════════ ADMIN ═══════════
+function showAdminLogin() {
+  stop();
+  $app.innerHTML = `<div class="top"><div class="mark"><i>OTA</i><span>Host view</span></div></div>
+    <div class="card"><h2>Password</h2>
+    <input type="text" id="apw" placeholder="Host password" autocomplete="off">
+    <button class="btn" onclick="adminGo()">Enter</button>
+    <button class="btn alt" onclick="boot()">Back</button></div>`;
+}
+function adminGo() {
+  if (document.getElementById('apw').value !== ADMIN_PASSWORD) return toast('Wrong password', 'error');
+  showAdmin();
+}
+function showAdmin() {
+  stop();
+  $app.innerHTML = `<div class="top"><div class="mark"><i>OTA</i><span>NYE Leaderboard<small>Host view</small></span></div>
+      <button class="btn alt small" style="width:auto;margin:0" onclick="boot()">Exit</button></div>
+    <div class="count" id="acount">Loading…</div>
+    <div class="card bigboard" id="aboard"></div>
+    <div id="aawards"></div>
+    <div class="card"><div class="tag">Host tools</div>
+      <button class="btn alt small" onclick="runSelfTest()">Run self-test</button>
+      <pre class="log" id="selftest"></pre></div>
+    <div class="card"><div class="tag">Players</div><div id="aplayers"></div></div>`;
+  const load = async () => {
+    const { data, error } = await fetchPlayers();
+    const b = document.getElementById('aboard'); if (!b) return;
+    if (error) { b.innerHTML = `<div class="banner">${esc(error.message)}</div>`; return; }
+    const mutualPairs = Math.round(data.reduce((n, r) => n + Object.values(r.answers.meets || {}).filter(x => x && x.mutual).length, 0) / 2);
+    document.getElementById('acount').innerHTML = `<b>${data.length}</b> players · <b>${mutualPairs}</b> mutual matches`;
+    b.innerHTML = boardRows(data, null, true); document.getElementById('aawards').innerHTML = awardsCards(data, true);
+    document.getElementById('aplayers').innerHTML = data.map(r => `<div class="row"><div class="rname">${esc(r.name)} <span style="color:var(--muted);font-weight:400">${esc(r.answers.code)}</span></div>
+      <button class="x" onclick="removePlayer('${r.id}','${esc(r.name).replace(/'/g, '')}')">✕</button></div>`).join('') || '<p>None yet.</p>';
+  };
+  load(); pollT = setInterval(load, 3000);
+}
+async function removePlayer(id, name) {
+  if (!confirm('Remove ' + name + '?')) return;
+  const { error } = await sb.from('players').delete().eq('id', id);
+  if (error) toast(error.message, 'error'); else toast('Removed');
+}
+async function runSelfTest() {
+  const out = document.getElementById('selftest'); const log = [];
+  const step = (ok, msg) => { log.push((ok ? '✓ ' : '✗ ') + msg); out.textContent = log.join('\n'); return ok; };
+  out.textContent = 'Running…';
+  let id = null;
+  try {
+    const ins = await sb.from('players').insert({ event_id: EVENT_ID, name: '__selftest__', photo_url: '', answers: { game: TAG, code: 'TEST', meets: {} }, points: 0 }).select('id').single();
+    if (!step(!ins.error, 'insert player' + (ins.error ? ': ' + ins.error.message : ''))) return;
+    id = ins.data.id;
+    const all = await fetchPlayers();
+    step(!all.error && all.data.some(r => r.id === id), 'read it back in the event list' + (all.error ? ': ' + all.error.message : ''));
+    const upd = await sb.from('players').update({ answers: { game: TAG, code: 'TEST', meets: { ZZZZ: { result: 'right' } } }, points: 1 }).eq('id', id);
+    step(!upd.error, 'update answers + points' + (upd.error ? ': ' + upd.error.message : ''));
+    const row = await fetchRow(id);
+    step(!row.error && scoreOf(row.data.answers) === 1, 'saved answers readable by id');
+    const up = await uploadPhoto(new Blob(['x'], { type: 'image/jpeg' }));
+    step(!up.error && !!up.url, 'photo upload to player-photos bucket' + (up.error ? ': ' + (up.error.message || JSON.stringify(up.error)) : ''));
+  } catch (e) { step(false, 'exception: ' + e.message); }
+  finally {
+    if (id) { const del = await sb.from('players').delete().eq('id', id); step(!del.error, 'delete test row' + (del.error ? ': ' + del.error.message : '')); }
+    log.push(log.every(l => l.startsWith('✓')) ? '\nALL GOOD' : '\nFIX THE ✗ ABOVE BEFORE THE PARTY');
+    out.textContent = log.join('\n');
+  }
+}
+
+// ═══════════ BOOT ═══════════
+async function boot() {
+  stop();
+  const ping = await sb.from('players').select('id').limit(1);
+  if (ping.error) {
+    console.error('[NYE] ping failed', JSON.stringify(ping.error));
+    $app.innerHTML = `<div class="banner">Can't reach the database: ${esc(ping.error.message || 'unknown error')}.<br>If this is Supabase, unpause the project, then reload.</div>
+      <button class="btn" onclick="boot()">Retry</button>`;
+    return;
+  }
+  if (location.hash === '#host') return showAdminLogin();
+  resume();
+}
+setInterval(checkMilestones, 1500); // pops a banner when tags (midnight) and awards (12:30) open
+boot();
+</script>
+</body>
+</html>
